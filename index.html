@@ -44,7 +44,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--or);box-shadow:0 0 0 
 input[type=range]{padding:0;accent-color:var(--or);border:0;box-shadow:none}
 input[type=radio],input[type=checkbox]{width:auto;padding:0;accent-color:var(--or);box-shadow:none}
 .tools input,.tools select{width:auto;flex:1;min-width:120px}
-.btn{padding:10px 16px;border-radius:11px;border:1px solid var(--bd);background:#fff;cursor:pointer;font-weight:600}
+.btn{padding:10px 16px;border-radius:11px;border:1px solid var(--bd);background:#fff;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .btn:hover{border-color:var(--or);color:var(--ot)}
 .btn.p{background:var(--or);color:#fff;border-color:var(--or)}.btn.p:hover{color:#fff;filter:brightness(1.05)}
 .btn.d{color:#c0392b}.btn.s{padding:7px 12px;font-size:13px}
@@ -70,7 +70,7 @@ label.rd:has(input:checked),label.chip:has(input:checked){border-color:var(--or)
 #login{position:fixed;inset:0;background:#fff;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
 .lc{width:min(380px,100%)}.lg{display:block;width:240px;max-width:75%;margin:0 auto 24px}
 .lc label{margin-top:12px}.lc .btn{width:100%;margin-top:14px}
-.lm{color:#c0392b;font-size:13px;min-height:18px;margin-top:10px;text-align:center}
+.lm{color:#c0392b;font-size:13px;min-height:18px;margin-top:12px;text-align:center}
 .tw{overflow-x:auto;border:1px solid var(--bd);border-radius:14px;margin-bottom:10px}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th{text-align:left;color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:9px 10px;border-bottom:1px solid var(--bd);background:var(--soft);white-space:nowrap}
@@ -116,13 +116,13 @@ h1,h2,h3,th,.brand b,.ct,.ph,.tab,dialog>.row>b,dialog>b{font-family:Poppins,sys
   <div class="lc">
     <div class="ph" style="text-align:center;margin-bottom:6px">D’Beringin Hills</div>
     <div class="mut" style="text-align:center;margin-bottom:18px">Ngaliyan · Monitoring dan Keuangan</div>
-    <div class="mut" id="lhint" style="text-align:center">Menghubungkan ke Supabase…</div>
-    <div id="lnamaR" class="hide"><label>Nama lengkap</label><input id="lnama" autocomplete="name"></div>
-    <label>NIP</label><input id="lnip" inputmode="numeric" autocomplete="username">
-    <label>PIN</label><input id="lpin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password">
-    <div class="lm" id="lmsg"></div>
-    <button class="btn p" id="lgo">Masuk</button>
+    <div class="mut" id="lhint" style="text-align:center;margin-bottom:10px">Masuk menggunakan akun Google yang terdaftar.</div>
+    <button class="btn p" id="lgoogle">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21.35 11.1h-9.18v2.98h5.27c-.23 1.24-.92 2.29-1.95 2.99v2.48h3.15c1.84-1.7 2.91-4.2 2.91-7.15 0-.45-.04-.88-.2-1.3z"/><path d="M12.17 21c2.63 0 4.84-.87 6.45-2.36l-3.15-2.48c-.87.59-1.99.94-3.3.94-2.54 0-4.69-1.71-5.46-4.01H3.46v2.56C5.06 18.82 8.36 21 12.17 21z"/><path d="M6.71 13.09c-.2-.59-.31-1.22-.31-1.87s.11-1.28.31-1.87V6.79H3.46C2.8 8.11 2.42 9.61 2.42 11.22s.38 3.11 1.04 4.43l3.25-2.56z"/><path d="M12.17 5.34c1.43 0 2.71.49 3.72 1.46l2.79-2.79C17 2.44 14.8 1.44 12.17 1.44c-3.81 0-7.11 2.18-8.71 5.35l3.25 2.56c.77-2.3 2.92-4.01 5.46-4.01z"/></svg>
+      Masuk dengan Google
+    </button>
     <button class="btn" id="lguest">Masuk sebagai tamu</button>
+    <div class="lm" id="lmsg"></div>
   </div>
 </div>
 
@@ -141,6 +141,7 @@ h1,h2,h3,th,.brand b,.ct,.ph,.tab,dialog>.row>b,dialog>b{font-family:Poppins,sys
     <button class="tab pv" data-t="hpp">HPP</button>
     <button class="tab pv" data-t="op">Opname</button>
     <button class="tab pv" data-t="rab">RAB dan RAP</button>
+    <button class="tab hide" id="tabAkses" data-t="akses">Akses Pengguna</button>
   </div>
 
   <section id="dash">
@@ -169,7 +170,6 @@ h1,h2,h3,th,.brand b,.ct,.ph,.tab,dialog>.row>b,dialog>b{font-family:Poppins,sys
     <h2>Pipeline KPR</h2><div class="grid" id="kpr"></div>
     <h2>Vendor pembangunan</h2><div class="grid" id="vsum"></div>
     <h2>Progres pembangunan per unit</h2><div class="list" id="prog"></div>
-    <div id="usec" class="hide"><h2>Pengguna</h2><div class="tools"><button class="btn p" id="uAdd">+ Tambah user</button></div><div class="grid" id="ulist2"></div></div>
   </section>
 
   <section id="units" class="hide">
@@ -222,6 +222,23 @@ h1,h2,h3,th,.brand b,.ct,.ph,.tab,dialog>.row>b,dialog>b{font-family:Poppins,sys
     <div id="rapv"></div><div id="rabv" class="hide"></div>
   </section>
   <section id="hpp" class="hide"><div class="tools"><select id="hb"><option value="">Semua blok</option></select></div><div class="grid" id="hk"></div><div class="list" id="hlist"></div></section>
+
+  <!-- TAB KHUSUS AKSES PENGGUNA (HANYA PEMILIK UTAMA) -->
+  <section id="akses" class="hide">
+    <div class="ph" style="margin-bottom:4px">Akses Pengguna</div>
+    <div class="mut" style="margin-bottom:16px">Hanya email Google di bawah ini yang dapat login ke aplikasi. Tab ini hanya muncul dan dapat diubah oleh pemilik utama.</div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="ct">Daftarkan Email Google Baru</div>
+      <div class="f">
+        <div><label>Alamat Email Google</label><input id="uemail" type="email" placeholder="nama@gmail.com" autocomplete="off"></div>
+        <div><label>Nama Pengguna</label><input id="unm" placeholder="Nama lengkap / jabatan" autocomplete="off"></div>
+        <div class="w"><label>Peran</label><select id="urole"><option value="staf">Staf (akses penuh operasional & keuangan)</option><option value="admin">Admin</option></select></div>
+      </div>
+      <div class="row" style="margin-top:12px"><span></span><button class="btn p" id="usave" type="button">+ Tambahkan Email</button></div>
+    </div>
+    <h2>Daftar Email yang Diizinkan Login</h2>
+    <div id="ulst2"></div>
+  </section>
 </div>
 
 <!-- Dialogs -->
@@ -379,24 +396,16 @@ h1,h2,h3,th,.brand b,.ct,.ph,.tab,dialog>.row>b,dialog>b{font-family:Poppins,sys
   <div class="row" style="margin-top:16px"><button class="btn d" id="cdel" type="button">Hapus</button><button class="btn p" id="csave" type="button">Simpan</button></div>
 </dialog>
 
-<dialog id="dlgU">
-  <div class="row" style="margin-bottom:14px"><b style="font-size:17px">Tambah user</b><button class="btn s" data-close="dlgU">Tutup</button></div>
-  <div class="f">
-    <div><label>NIP</label><input id="unip" inputmode="numeric"></div>
-    <div><label>Nama</label><input id="unm"></div>
-    <div><label>PIN (4 sampai 6 angka)</label><input id="upin" type="password" inputmode="numeric" maxlength="6"></div>
-    <div><label>Peran</label><select id="urole"><option value="staf">Staf (akses penuh)</option><option value="admin">Admin (bisa kelola user)</option></select></div>
-  </div>
-  <button class="btn p" id="usave" style="width:100%;margin-top:10px">Simpan user</button>
-  <h2>Pengguna terdaftar</h2><div id="ulst2"></div>
-</dialog>
-
 <script>
-/* ================= KONFIGURASI SUPABASE ================= */
+/* ================= KONFIGURASI SUPABASE & PEMILIK UTAMA ================= */
 const SUPABASE_URL = "https://ubgxfvfxokmvgypdbkgn.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable__OOI7klz9h5OcWSlAqdG_A_AD6cilCJ";
 const TABLE_NAME = "app_records";
-/* ======================================================== */
+
+// GANTI DENGAN EMAIL GOOGLE UTAMA MAS WAHID (Hanya email ini yang bisa buka & edit tab Akses Pengguna)
+const SUPER_ADMIN_EMAIL = "pustaka.pemdaerah@gmail.com";
+const SUPER_ADMIN_NAME  = "M Wahid Fadilah";
+/* ========================================================================= */
 
 const sbClient = (SUPABASE_URL.startsWith("http") && !SUPABASE_URL.includes("YOUR_PROJECT_REF") && window.supabase)
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
@@ -418,7 +427,7 @@ function sure(b,fn,l){if(b.dataset.s){delete b.dataset.s;b.textContent=b.dataset
 function radio(n,v){const e=document.querySelector(`input[name=${n}][value="${v}"]`);if(e)e.checked=true}
 const rv = n => document.querySelector(`input[name=${n}]:checked`).value;
 
-/* ---------- ADAPTER SUPABASE (kompatibel dengan pemanggilan db.collection().doc().set/delete) ---------- */
+/* ---------- ADAPTER SUPABASE ---------- */
 const storeCache = { units:[], trx:[], memo:[], users:[], master:[], tb:[], coa:[], opname:[] };
 const listeners = {};
 function emitCol(col){
@@ -541,10 +550,13 @@ const COA=[
 ["6-3101","Pajak","Beban",["Pajak"]],
 ["6-9101","Pengeluaran Lain-lain","Beban",["Pengeluaran Lain"]]];
 const KODE={};COA.forEach(a=>(a[3]||[]).forEach(c=>KODE[c]=a[0]));
-let SUB="bku";const LOGIN_ON=true;let DIRTY=false,VID=null;
+let SUB="bku",DIRTY=false,VID=null;
 const SUBN={bku:"Buku Kas Umum",kas:"Buku Pembantu Kas Tunai",bank:"Buku Pembantu Bank",hut:"Buku Pembantu Hutang",pia:"Buku Pembantu Piutang",rec:"Daftar Penerimaan",lap:"Laporan Penerimaan dan Pengeluaran Kas",coa:"Daftar Akun (COA)",kor:"Jurnal Koreksi"};
 const mt=u=>String(u.metode||"").startsWith("Cash")?"Cash":"KPR";
-const hasFin=()=>!!ME&&ME.role!=="guest",isAdm=()=>!!ME&&ME.role==="admin";
+const normEmail = e => String(e||"").trim().toLowerCase();
+const isOwner = () => !!ME && normEmail(ME.email) === normEmail(SUPER_ADMIN_EMAIL);
+const hasFin = () => !!ME && ME.role !== "guest";
+const isAdm = () => !!ME && (ME.role === "admin" || isOwner());
 const paid=u=>(PU[u.id]||{p:0}).p,adPaid=u=>(PU[u.id]||{a:0}).a;
 const adVal=u=>(u.add||[]).reduce((a,x)=>a+(+x.v||0),0);
 const rapT=u=>RAPC.reduce((s,c)=>s+(+(u.rap||{})[c]||0),0);
@@ -558,41 +570,123 @@ document.addEventListener("input",e=>{const t=e.target;if(!t.classList||!t.class
 
 function recompute(){PU={};RE={};TX.forEach(t=>{if(!t.unit)return;if(t.j==="Masuk"){const p=PU[t.unit]=PU[t.unit]||{p:0,a:0};if(t.k===JA)p.a+=+t.a;else p.p+=+t.a}else if(KB.has(t.k)){const r=RE[t.unit]=RE[t.unit]||{t:0,c:{}},c=t.rc||"Lain-lain";r.c[c]=(r.c[c]||0)+ +t.a;r.t+=+t.a}})}
 
-/* ---------- LOGIN ---------- */
-async function hp(nip,pin){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("dbh|"+nip+"|"+pin));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
-const lmsg=t=>$("lmsg").textContent=t;
-function loginUI(){const setup=UR&&!US.length;$("lnamaR").classList.toggle("hide",!setup);$("lgo").textContent=setup?"Buat akun admin pertama":"Masuk";$("lhint").textContent=!UR?"Menghubungkan ke Supabase…":setup?"Belum ada pengguna. Buat akun admin pertama dengan NIP dan PIN 4 sampai 6 angka.":"Masuk dengan NIP dan PIN."}
-async function doLogin(){
-  const nip=$("lnip").value.trim(),pin=$("lpin").value.trim();lmsg("");
-  if(!UR)return lmsg("Supabase belum tersambung. Coba beberapa saat lagi.");
-  if(!/^\d{3,20}$/.test(nip)||!/^\d{4,6}$/.test(pin))return lmsg("NIP berisi angka dan PIN terdiri dari 4 sampai 6 angka.");
-  const h=await hp(nip,pin);
-  if(!US.length){const nama=$("lnama").value.trim();if(!nama)return lmsg("Isi nama lengkap.");await db.collection("users").doc(nip).set({nip,nama,role:"admin",h});return start({nip,nama,role:"admin"})}
-  const u=US.find(x=>x.nip===nip);if(!u||u.h!==h)return lmsg("NIP atau PIN tidak sesuai.");
-  start({nip:u.nip,nama:u.nama,role:u.role})}
-function start(u){ME=u;try{sessionStorage.setItem("dbh_me",JSON.stringify(u))}catch(_){}
-  $("login").classList.add("hide");$("app").classList.remove("hide");
-  document.querySelectorAll(".pv").forEach(e=>e.classList.toggle("hide",!hasFin()));
-  $("me").textContent=LOGIN_ON?u.nama+" · "+(u.role==="admin"?"Admin":u.role==="guest"?"Tamu":"Staf"):"";$("out").classList.toggle("hide",!LOGIN_ON);
-  showTab("dash");render();renderUsers();maybeMig()}
-function logout(){ME=null;try{sessionStorage.removeItem("dbh_me")}catch(_){}$("app").classList.add("hide");$("login").classList.remove("hide");$("lpin").value="";lmsg("")}
+/* ---------- LOGIN GOOGLE & ALLOWLIST ---------- */
+const lmsg = t => $("lmsg").textContent = t;
+
+async function loginWithGoogle(){
+  lmsg("");
+  if(!sbClient) return lmsg("Supabase belum tersambung.");
+  const { error } = await sbClient.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: window.location.origin + window.location.pathname }
+  });
+  if(error) lmsg("Gagal memulai login Google: " + error.message);
+}
+
+async function verifyGoogleUser(sessionUser){
+  if(!sessionUser || !sessionUser.email) return;
+  const email = normEmail(sessionUser.email);
+  const ownerEmail = normEmail(SUPER_ADMIN_EMAIL);
+
+  if(email === ownerEmail){
+    start({ email, nama: SUPER_ADMIN_NAME || sessionUser.user_metadata?.full_name || email, role: "admin" });
+    return;
+  }
+
+  const found = US.find(x => normEmail(x.email) === email);
+  if(found){
+    start({ email, nama: found.nama || sessionUser.user_metadata?.full_name || email, role: found.role || "staf" });
+    return;
+  }
+
+  // Email tidak terdaftar -> tolak & keluarkan sesi Google
+  if(sbClient) await sbClient.auth.signOut();
+  ME = null;
+  try{ sessionStorage.removeItem("dbh_me"); }catch(_){}
+  $("app").classList.add("hide");
+  $("login").classList.remove("hide");
+  lmsg("Akses ditolak: email " + email + " belum didaftarkan oleh pemilik.");
+}
+
+function start(u){
+  ME = u;
+  try{ sessionStorage.setItem("dbh_me", JSON.stringify(u)); }catch(_){}
+  $("login").classList.add("hide");
+  $("app").classList.remove("hide");
+  document.querySelectorAll(".pv").forEach(e => e.classList.toggle("hide", !hasFin()));
+  $("tabAkses").classList.toggle("hide", !isOwner());
+  $("me").textContent = u.nama + " · " + (isOwner() ? "Pemilik" : u.role === "admin" ? "Admin" : u.role === "guest" ? "Tamu" : "Staf");
+  $("out").classList.remove("hide");
+  showTab("dash");
+  render();
+  renderUsers();
+  maybeMig();
+}
+
+async function logout(){
+  ME = null;
+  try{ sessionStorage.removeItem("dbh_me"); }catch(_){}
+  if(sbClient){
+    try{ await sbClient.auth.signOut(); }catch(_){}
+  }
+  $("app").classList.add("hide");
+  $("login").classList.remove("hide");
+  lmsg("");
+}
+
 async function migrate(){
   for(const u of U){const L=[...(u.pay||[])];if(u.byrk)L.push({d:today(),j:"Cicilan",a:u.byrk});if(u.byrb)L.push({d:today(),j:"Pencairan KPR",a:u.byrb});if(!L.length)continue;
     for(const p of L)await db.collection("trx").doc("m"+Date.now()+Math.random().toString(36).slice(2,6)).set({d:p.d||today(),j:"Masuk",ak:"Kas Tunai",a:+p.a||0,k:KM.includes(p.j)?p.j:"Cicilan",unit:u.id,p:u.konsumen||"",ur:"Migrasi data pembayaran"+(p.k?": "+p.k:""),ts:Date.now()});
     await db.collection("units").doc(u.id).set({...strip(u),pay:[],byrk:0,byrb:0})}}
 function maybeMig(){if(!MIG&&isAdm()&&U.length){MIG=true;migrate()}}
+
 function renderUsers(){
-  $("usec").classList.toggle("hide",!(LOGIN_ON&&isAdm()));
-  $("ulist2").innerHTML=US.map(u=>KP((u.role==="admin"?"Admin":"Staf")+" · NIP "+esc(u.nip),`<span style="font-size:16px">${esc(u.nama)}</span>`)).join("");
-  $("ulst2").innerHTML=US.map(u=>`<div class="row sl"><span>${esc(u.nama)} · ${esc(u.nip)} · ${u.role==="admin"?"Admin":"Staf"}</span>${ME&&u.nip!==ME.nip?`<button class="btn s d" data-du="${esc(u.nip)}">Hapus</button>`:""}</div>`).join("");
-  $("ulst2").querySelectorAll("[data-du]").forEach(b=>b.onclick=()=>sure(b,()=>db.collection("users").doc(b.dataset.du).delete()))}
+  if($("tabAkses")) $("tabAkses").classList.toggle("hide", !isOwner());
+  const box = $("ulst2");
+  if(!box) return;
+  const ownerEmail = normEmail(SUPER_ADMIN_EMAIL);
+  const ownerRow = `<div class="row sl">
+    <div><b>${esc(SUPER_ADMIN_NAME)}</b> <span class="pill s-Terjual" style="margin-left:6px">Pemilik Utama</span><div class="mut">${esc(ownerEmail)}</div></div>
+    <span class="mut">Terkunci</span>
+  </div>`;
+  const list = US.filter(x => x.email && normEmail(x.email) !== ownerEmail);
+  const rows = list.map(u => `<div class="row sl">
+    <div><b>${esc(u.nama || u.email)}</b> <span class="pill s-Tersedia" style="margin-left:6px">${u.role === "admin" ? "Admin" : "Staf"}</span><div class="mut">${esc(u.email)}</div></div>
+    <button class="btn s d" data-du="${esc(u.id)}">Hapus akses</button>
+  </div>`).join("");
+  box.innerHTML = ownerRow + (rows || '<div class="mut" style="padding:14px 0">Belum ada email anggota tim yang ditambahkan.</div>');
+  box.querySelectorAll("[data-du]").forEach(b => b.onclick = () => sure(b, () => db.collection("users").doc(b.dataset.du).delete()));
+}
+
 async function saveUser(){
-  const nip=$("unip").value.trim(),nama=$("unm").value.trim(),pin=$("upin").value.trim();
-  if(!/^\d{3,20}$/.test(nip)||!nama||!/^\d{4,6}$/.test(pin))return toast("Isi NIP (angka), nama, dan PIN 4 sampai 6 angka.");
-  try{await db.collection("users").doc(nip).set({nip,nama,role:$("urole").value,h:await hp(nip,pin)});["unip","unm","upin"].forEach(i=>$(i).value="");toast("User tersimpan.")}catch(e){toast("Gagal menyimpan user.")}}
+  if(!isOwner()) return toast("Hanya pemilik utama yang dapat mengubah daftar akses.");
+  const email = normEmail($("uemail").value);
+  const nama = $("unm").value.trim();
+  const role = $("urole").value;
+  if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast("Masukkan alamat email Google yang valid.");
+  if(!nama) return toast("Isi nama pengguna.");
+  if(email === normEmail(SUPER_ADMIN_EMAIL)) return toast("Email pemilik utama sudah otomatis terdaftar.");
+  const docId = "u_" + email.replace(/[^a-z0-9]/g, "_");
+  try{
+    await db.collection("users").doc(docId).set({ email, nama, role, addedAt: Date.now() });
+    $("uemail").value = "";
+    $("unm").value = "";
+    toast("Email " + email + " berhasil didaftarkan.");
+  }catch(e){
+    toast("Gagal menyimpan email pengguna.");
+  }
+}
 
 /* ---------- NAVIGASI & RENDER UTAMA ---------- */
-function showTab(t){if(!hasFin())t="dash";document.querySelectorAll("#tabs .tab").forEach(x=>x.classList.toggle("on",x.dataset.t===t));["dash","units","fin","bb","hpp","op","rab"].forEach(s=>$(s).classList.toggle("hide",s!==t));if(t==="rab"){fillRu();if(!RDIRTY)loadRap();drawRap();drawRab()}else render()}
+function showTab(t){
+  if(!hasFin()) t = "dash";
+  if(t === "akses" && !isOwner()) t = "dash";
+  document.querySelectorAll("#tabs .tab").forEach(x=>x.classList.toggle("on",x.dataset.t===t));
+  ["dash","units","fin","bb","hpp","op","rab","akses"].forEach(s=>$(s).classList.toggle("hide",s!==t));
+  if(t==="rab"){fillRu();if(!RDIRTY)loadRap();drawRap();drawRab()}
+  else if(t==="akses"){renderUsers()}
+  else render();
+}
 function showSub(f){SUB=f;$("impBtn").classList.toggle("hide",f!=="bku");document.querySelectorAll("#subs .tab").forEach(x=>x.classList.toggle("on",x.dataset.f===f));["bku","kas","bank","hut","pia","rec","lap","coa","kor"].forEach(s=>$("f-"+s).classList.toggle("hide",s!==f))}
 function card(u,g){
   const p=+u.pct||0,h=+u.harga||0,pd=paid(u),pp=h?Math.min(100,pd/h*100):0,sold=u.status!=="Tersedia",ad=u.add||[],ap=ad.length?ad.reduce((a,x)=>a+(+x.p||0),0)/ad.length:0;
@@ -734,7 +828,7 @@ async function saveT(){
   if(j==="Masuk"&&KM.includes(k)&&!unit)return toast("Pilih unit untuk penerimaan dari konsumen atau bank KPR.");
   let p=$("tp").value.trim();if(!p&&unit&&j==="Masuk"){const u=U.find(x=>x.id===unit);p=u&&u.konsumen||""}
   if(j==="Keluar"&&$("thut").checked&&!p)return toast("Isi nama pihak untuk pembayaran hutang.");
-  const d={d:dt,j,ak:$("tak").value,a,k,unit,rc:j==="Keluar"&&KB.has(k)&&unit?$("trc").value:"",p,hut:j==="Keluar"&&$("thut").checked,ur:$("tur").value.trim(),nb:$("tnb").value.trim(),ts:curT?curT.ts:Date.now(),by:ME?ME.nip:""};
+  const d={d:dt,j,ak:$("tak").value,a,k,unit,rc:j==="Keluar"&&KB.has(k)&&unit?$("trc").value:"",p,hut:j==="Keluar"&&$("thut").checked,ur:$("tur").value.trim(),nb:$("tnb").value.trim(),ts:curT?curT.ts:Date.now(),by:ME?ME.email:""};
   if(KOR&&!$("tur").value.trim())return toast("Isi alasan koreksi pada uraian.");
   if(KOR){d.a=rv("kd")==="-"?-a:a;d.kor=true;d.kref=KOR.id}
   const id=curT?curT.id:"t"+Date.now()+Math.random().toString(36).slice(2,5);
@@ -964,7 +1058,7 @@ async function impGo(){
   const m=$("im").value,rows=IMPR;if(!rows.length||rows.some(x=>x.err.length))return;
   if(isClosed(m+"-01"))return toast("Periode sudah ditutup buku.");
   const docs=[],t0=Date.now();
-  rows.forEach((x,i)=>{const base={d:x.d,a:x.a,nb:x.nb,ur:x.ur,p:x.p,unit:x.unit,rc:x.rc,hut:x.hut,by:ME?ME.nip:"",imp:true};
+  rows.forEach((x,i)=>{const base={d:x.d,a:x.a,nb:x.nb,ur:x.ur,p:x.p,unit:x.unit,rc:x.rc,hut:x.hut,by:ME?ME.email:"",imp:true};
     if(x.j==="Mutasi"){const mref="x"+t0+"i"+i,ur=x.ur||"Mutasi antar akun",b2={...base,ur,mref,unit:"",rc:"",p:"",hut:false};
       docs.push([mref+"a",{...b2,j:"Keluar",ak:x.ak,k:MUTO,ts:t0+i*2}],[mref+"b",{...b2,j:"Masuk",ak:x.ak2,k:MUTI,ts:t0+i*2+1}])}
     else docs.push(["i"+t0+"_"+i,{...base,j:x.j,ak:x.ak,k:x.k,ts:t0+i*2}])});
@@ -988,7 +1082,6 @@ async function impTpl(){
 /* ---------- OPNAME & RAB/RAP ---------- */
 let RT=[],RF=1,RU="",RV="rap",RDIRTY=false,OP=[],curO=null,OVID=null;
 const fx=n=>String(Math.round((+n||0)*100)/100).replace(".",",");
-const addD=(d,n)=>{const x=new Date(d+"T00:00");x.setDate(x.getDate()+n);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
 let NC=0;const nid=()=>"r"+Date.now().toString(36)+(NC++).toString(36)+Math.random().toString(36).slice(2,4);
 const OPU=id=>OP.filter(o=>o.unit===id).sort((a,b)=>a.no-b.no);
 const lastOp=id=>{const L=OPU(id);return L[L.length-1]};
@@ -1015,7 +1108,6 @@ function mkTree(rf){
   if(rf===2)[["Lantai 1",[0,1,2,3,5,6,7]],["Lantai 2",[1,2,3,4,5,7]]].forEach(([n,ks])=>{const i=nid();out.push({i,pid:"",n});ks.forEach(k=>addCat(k,i))});
   else CAT.forEach((_,k)=>addCat(k,""));
   return out}
-const cloneTree=rt=>{const m={};rt.forEach(x=>m[x.i]=nid());return rt.map(x=>({...x,i:m[x.i],pid:x.pid?m[x.pid]:""}))};
 const treeOf=u=>{
   if(u.rt&&u.rt.length)return{rt:u.rt,rf:u.rf===2?2:1};
   if(u.ri&&u.ri.length){const g=[],o=[];u.ri.forEach(x=>{let k=g.indexOf(x.ps);if(k<0){k=g.push(x.ps)-1;o.push({i:"g"+k,pid:"",n:x.ps,pos:RAPC.includes(x.ps)?x.ps:"Lain-lain"})}o.push({i:x.i,pid:"g"+k,n:x.n,q:x.q,s:x.s==="ls"?"Ls":(x.s||"Ls"),h:x.h})});return{rt:o,rf:1}}
@@ -1060,7 +1152,7 @@ function drawRab(){
   if(!u){box.innerHTML='<div class="empty">Pilih unit untuk membuat RAB.</div>';return}
   const {rt,rf}=treeOf(u);if(!rt.length){box.innerHTML='<div class="empty">Susun dan simpan RAP unit ini dulu.</div>';return}
   const mk=u.mk==null?15:+u.mk,f=1+mk/100,lv=x=>Math.round(lvq(x)*Math.round((+x.h||0)*f)),{L}=flat(rt,rf,lv),r0=flat(rt,rf).L.filter(r=>r.d===0).reduce((s,r)=>s+r.v,0),tr=L.filter(r=>r.d===0).reduce((s,r)=>s+r.v,0);
-  const rows=L.filter(r=>r.v>0).map(r=>`<tr><td>${esc(r.c)}</td><td style="padding-left:${10+r.d*14}px">${r.hdr?`<b>${esc(r.x.n)}</b>`:esc(r.x.n)}</td><td class="r">${r.hdr?"":esc(r.x.q)}</td><td class="r">${r.hdr?"":esc(r.x.s||"")}</td><td class="r">${r.hdr?"":rp(Math.round((+x.h||0)*f))}</td><td class="r">${r.hdr?`<b>${rp(r.v)}</b>`:rp(r.v)}</td></tr>`).join("")+`<tr><td colspan="5"><b>TOTAL RAB</b></td><td class="r"><b>${rp(tr)}</b></td></tr>`;
+  const rows=L.filter(r=>r.v>0).map(r=>`<tr><td>${esc(r.c)}</td><td style="padding-left:${10+r.d*14}px">${r.hdr?`<b>${esc(r.x.n)}</b>`:esc(r.x.n)}</td><td class="r">${r.hdr?"":esc(r.x.q)}</td><td class="r">${r.hdr?"":esc(r.x.s||"")}</td><td class="r">${r.hdr?"":rp(Math.round((+r.x.h||0)*f))}</td><td class="r">${r.hdr?`<b>${rp(r.v)}</b>`:rp(r.v)}</td></tr>`).join("")+`<tr><td colspan="5"><b>TOTAL RAB</b></td><td class="r"><b>${rp(tr)}</b></td></tr>`;
   box.innerHTML=`<div class="tools"><div style="flex:1;min-width:170px"><label>Markup overhead dan keuntungan (%)</label><input id="mk" type="number" min="0" max="100" step="0.5" value="${mk}"></div><button class="btn p" id="rabPdf" style="align-self:flex-end">Ekspor PDF RAB</button></div>
   <div class="grid">${KP("Total RAP",rpS(r0))+KP("Total RAB",rpS(tr),1)+KP("Selisih",rpS(tr-r0))}</div>
   <div>${TB(["Kode","Uraian pekerjaan","Volume","Satuan","Harga satuan","Jumlah"],2,rows)}</div>`;
@@ -1072,7 +1164,7 @@ async function saveMut(a){
   if(isClosed(d))return closedMsg(d);
   if(!a)return toast("Isi jumlah mutasi.");if(from===to)return toast("Akun asal dan tujuan harus berbeda.");
   const ur=$("tur").value.trim()||"Mutasi antar akun",ts=Date.now(),mref="x"+ts+Math.random().toString(36).slice(2,5);
-  const base={d,a,unit:"",rc:"",p:"",hut:false,ur,nb:$("tnb").value.trim(),by:ME?ME.nip:"",mref};
+  const base={d,a,unit:"",rc:"",p:"",hut:false,ur,nb:$("tnb").value.trim(),by:ME?ME.email:"",mref};
   try{await db.collection("trx").doc(mref+"a").set({...base,j:"Keluar",ak:from,k:MUTO,ts});await db.collection("trx").doc(mref+"b").set({...base,j:"Masuk",ak:to,k:MUTI,ts:ts+1});$("dlgT").close();toast("Mutasi tercatat.")}catch(e){toast("Gagal menyimpan mutasi.")}}
 function recon(m){
   const aks=[...new Set([...AKS,...TX.map(t=>t.ak)])].filter(Boolean),sal=a=>TX.filter(t=>t.ak===a&&String(t.d)<=m+"-31").reduce((s,t)=>s+(t.j==="Masuk"?+t.a:-+t.a),0),tot=aks.reduce((s,a)=>s+sal(a),0);
@@ -1114,7 +1206,7 @@ async function saveO(){
   if(!(curO.tot>0))return toast("Belum ada kenaikan progres.");
   const id="o"+Date.now()+Math.random().toString(36).slice(2,5),pc=Math.round(curO.pr);
   try{
-    await db.collection("opname").doc(id).set({unit:u.id,d:$("od").value||today(),no,det,tot:curO.tot,pr:+curO.pr.toFixed(2),cat:$("ocat").value.trim(),by:ME?ME.nip:"",tg:false,vn:u.vendor||"",kj:u.kj||""});
+    await db.collection("opname").doc(id).set({unit:u.id,d:$("od").value||today(),no,det,tot:curO.tot,pr:+curO.pr.toFixed(2),cat:$("ocat").value.trim(),by:ME?ME.email:"",tg:false,vn:u.vendor||"",kj:u.kj||""});
     const cu=U.find(x=>x.id===u.id)||u;
     await db.collection("units").doc(u.id).set({...strip(cu),pct:pc,bst:pc>=100?"Selesai":pc<=0?"Belum Mulai":pc<25?"Pondasi":pc<55?"Struktur dan Dinding":pc<80?"Atap":"Finishing"});
     $("dlgO").close();toast("Opname tersimpan.")}catch(e){toast("Gagal menyimpan opname.")}}
@@ -1345,11 +1437,12 @@ function render(){
   if($("hpp")&&!$("hpp").classList.contains("hide"))renderHpp();
   if($("op")&&!$("op").classList.contains("hide"))renderOp();
   if($("rab")&&!$("rab").classList.contains("hide")){fillRu();if(!RDIRTY)loadRap();drawRap();drawRab()}
+  if($("akses")&&!$("akses").classList.contains("hide"))renderUsers();
 }
 
 /* ---------- EVENT BINDINGS ---------- */
-$("lgo").onclick=doLogin;
-$("lguest").onclick=()=>start({nip:"0",nama:"Tamu",role:"guest"});
+$("lgoogle").onclick=loginWithGoogle;
+$("lguest").onclick=()=>start({email:"",nama:"Tamu",role:"guest"});
 $("out").onclick=logout;
 $("tabs").onclick=e=>{const b=e.target.closest(".tab");if(b)showTab(b.dataset.t)};
 $("subs").onclick=e=>{const b=e.target.closest(".tab");if(b)showSub(b.dataset.f)};
@@ -1395,12 +1488,11 @@ $("icheck").onclick=impCheck;$("igo").onclick=impGo;$("itpl").onclick=impTpl;
 $("csave").onclick=saveC;$("cdel").onclick=delC;
 $("ru").onchange=()=>{RU=$("ru").value;REDIT=false;loadRap();drawRap();if(RV==="rab")drawRab()};
 $("hb").onchange=renderHpp;
-$("uAdd").onclick=()=>$("dlgU").showModal();
 $("usave").onclick=saveUser;
 
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{const d=$(b.dataset.close);if(d)d.close()});
 
-/* ---------- INISIALISASI LANGSUNG KE SUPABASE ---------- */
+/* ---------- INISIALISASI SUPABASE & GOOGLE AUTH ---------- */
 function wireCollections(){
   db.collection("units").onSnapshot(s=>{U=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.kode).localeCompare(String(b.kode),"id",{numeric:true}));render()});
   db.collection("trx").onSnapshot(s=>{TX=s.docs.map(d=>({id:d.id,...d.data()}));render()});
@@ -1409,7 +1501,7 @@ function wireCollections(){
   db.collection("tb").onSnapshot(s=>{TBD=s.docs.map(d=>({id:d.id,...d.data()}));render()});
   db.collection("coa").onSnapshot(s=>{CD=s.docs.map(d=>({id:d.id,...d.data()}));rebuildCoa();render()});
   db.collection("opname").onSnapshot(s=>{OP=s.docs.map(d=>({id:d.id,...d.data()}));render()});
-  db.collection("users").onSnapshot(s=>{US=s.docs.map(d=>({id:d.id,...d.data()}));UR=true;loginUI();renderUsers()});
+  db.collection("users").onSnapshot(s=>{US=s.docs.map(d=>({id:d.id,...d.data()}));UR=true;renderUsers()});
 }
 
 (async function initApp(){
@@ -1426,15 +1518,21 @@ function wireCollections(){
       UR=true;
       toast("Koneksi Supabase gagal — cek URL/Anon Key & SQL tabel.");
     }
+
+    // Cek sesi Google yang aktif (atau baru kembali dari redirect OAuth)
+    const { data: { session } } = await sbClient.auth.getSession();
+    if(session && session.user){
+      await verifyGoogleUser(session.user);
+    }
+
+    sbClient.auth.onAuthStateChange(async (event, sess) => {
+      if(event === "SIGNED_IN" && sess && sess.user){
+        await verifyGoogleUser(sess.user);
+      }
+    });
   }else{
     UR=true;
     toast("Isi SUPABASE_URL dan SUPABASE_ANON_KEY pada kode.");
-  }
-  loginUI();
-  if(!LOGIN_ON){
-    let saved=null;
-    try{saved=JSON.parse(sessionStorage.getItem("dbh_me")||"null")}catch(_){}
-    start(saved&&saved.nip?saved:{nip:"1",nama:"Administrator",role:"admin"});
   }
 })();
 </script>
