@@ -630,6 +630,7 @@ function applyGuestLock(){
 }
 
 function start(u){
+  const isFirstLogin = !ME;
   ME = u;
   try{ sessionStorage.setItem("dbh_me", JSON.stringify(u)); }catch(_){}
   $("login").classList.add("hide");
@@ -639,8 +640,11 @@ function start(u){
   $("me").textContent = u.nama + " · " + (isOwner() ? "Pemilik" : u.role === "admin" ? "Admin" : u.role === "guest" ? "Tamu (Hanya Lihat)" : "Staf");
   $("out").classList.remove("hide");
   applyGuestLock();
-  showTab("dash");
-  render();
+  if(isFirstLogin){
+    showTab("dash");
+  }else{
+    render();
+  }
   renderUsers();
   maybeMig();
 }
@@ -1490,6 +1494,10 @@ function renderDash(){
 
 function render(){
   recompute();rebuildCoa();fillBlocks();
+  if(document.querySelector("dialog[open]")){
+    applyGuestLock();
+    return;
+  }
   if($("dash")&&!$("dash").classList.contains("hide"))renderDash();
   if($("units")&&!$("units").classList.contains("hide"))renderUnits();
   if($("fin")&&!$("fin").classList.contains("hide"))renderFin();
