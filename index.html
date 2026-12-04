@@ -250,7 +250,7 @@ h1,h2,h3,th,.brand b,.ct,.ph,.tab,dialog>.row>b,dialog>b{font-family:Poppins,sys
 
 <!-- Dialogs -->
 <dialog id="dlg">
-  <div class="row" style="margin-bottom:14px"><b style="font-size:17px" id="dtitle">Unit</b><button class="btn s" id="xEdit">Tutup</button></div>
+  <div class="row" style="margin-bottom:14px"><b style="font-size:17px" id="dtitle">Unit</b><button class="btn s" id="xEdit" type="button">Tutup</button></div>
   <div class="f">
     <div><label>Blok</label><input id="bl" list="blk" placeholder="A" autocomplete="off"></div>
     <div><label>Nomor unit</label><input id="nomor" placeholder="01 atau 03A" autocomplete="off"></div>
@@ -282,10 +282,10 @@ h1,h2,h3,th,.brand b,.ct,.ph,.tab,dialog>.row>b,dialog>b{font-family:Poppins,sys
     <div class="w"><div id="adl"></div><button class="btn s ro-hide" id="adAdd" type="button">+ Tambah pekerjaan</button><div class="sum" id="adSum"></div></div>
     <div class="w"><label>Catatan</label><textarea id="cat" rows="2"></textarea></div>
   </div>
-  <div class="row" style="margin-top:16px"><button class="btn d ro-hide" id="del">Hapus</button><button class="btn p ro-hide" id="save">Simpan</button></div>
+  <div class="row" style="margin-top:16px"><button class="btn d ro-hide" id="del" type="button">Hapus</button><button class="btn p ro-hide" id="save" type="button">Simpan</button></div>
 </dialog>
 
-<dialog id="dlgV"><div class="row" style="margin-bottom:14px"><b style="font-size:17px" id="vtitle"></b><div class="rds"><button class="btn s d ro-hide" id="vDel">Hapus</button><button class="btn p s ro-hide" id="vEdit">Edit</button><button class="btn s" data-close="dlgV">Tutup</button></div></div><div id="vbody"></div></dialog>
+<dialog id="dlgV"><div class="row" style="margin-bottom:14px"><b style="font-size:17px" id="vtitle"></b><div class="rds"><button class="btn s d ro-hide" id="vDel" type="button">Hapus</button><button class="btn p s ro-hide" id="vEdit" type="button">Edit</button><button class="btn s" data-close="dlgV" type="button">Tutup</button></div></div><div id="vbody"></div></dialog>
 
 <dialog id="dlg2">
   <b style="font-size:17px">Buat unit per blok</b>
@@ -298,11 +298,11 @@ h1,h2,h3,th,.brand b,.ct,.ph,.tab,dialog>.row>b,dialog>b{font-family:Poppins,sys
     <div><label>Harga jual (Rp)</label><input id="bh" class="num" inputmode="numeric"></div>
   </div>
   <div class="sum" id="bprev"></div>
-  <div class="row" style="margin-top:14px"><button class="btn" data-close="dlg2">Batal</button><button class="btn p ro-hide" id="bsave">Buat unit</button></div>
+  <div class="row" style="margin-top:14px"><button class="btn" data-close="dlg2" type="button">Batal</button><button class="btn p ro-hide" id="bsave" type="button">Buat unit</button></div>
 </dialog>
 
 <dialog id="dlgT">
-  <div class="row" style="margin-bottom:14px"><b style="font-size:17px" id="ttl">Transaksi</b><button class="btn s" data-close="dlgT">Tutup</button></div>
+  <div class="row" style="margin-bottom:14px"><b style="font-size:17px" id="ttl">Transaksi</b><button class="btn s" data-close="dlgT" type="button">Tutup</button></div>
   <div class="f">
     <div><label>Tanggal</label><input type="date" id="td"></div>
     <div><label id="takL">Akun kas / bank</label><select id="tak"></select></div>
@@ -319,11 +319,11 @@ h1,h2,h3,th,.brand b,.ct,.ph,.tab,dialog>.row>b,dialog>b{font-family:Poppins,sys
     <div class="w"><label>No. bukti</label><input id="tnb"></div>
   </div>
   <div class="mut hide" id="tnote" style="margin-top:10px"></div>
-  <div class="row" style="margin-top:16px;gap:6px"><button class="btn d ro-hide" id="tdel">Hapus</button><button class="btn s hide ro-hide" id="tkor" type="button">Buat jurnal koreksi</button><button class="btn p ro-hide" id="tsave">Simpan</button></div>
+  <div class="row" style="margin-top:16px;gap:6px"><button class="btn d ro-hide" id="tdel" type="button">Hapus</button><button class="btn s hide ro-hide" id="tkor" type="button">Buat jurnal koreksi</button><button class="btn p ro-hide" id="tsave" type="button">Simpan</button></div>
 </dialog>
 
 <dialog id="dlgM">
-  <div class="row" style="margin-bottom:14px"><b style="font-size:17px">Catat tagihan (hutang)</b><button class="btn s" data-close="dlgM">Tutup</button></div>
+  <div class="row" style="margin-bottom:14px"><b style="font-size:17px">Catat tagihan (hutang)</b><button class="btn s" data-close="dlgM" type="button">Tutup</button></div>
   <div class="f">
     <div><label>Tanggal tagihan</label><input type="date" id="md"></div>
     <div><label>Jumlah (Rp)</label><input id="ma" class="num" inputmode="numeric"></div>
@@ -333,11 +333,11 @@ h1,h2,h3,th,.brand b,.ct,.ph,.tab,dialog>.row>b,dialog>b{font-family:Poppins,sys
     <div class="w"><label class="chip"><input type="checkbox" id="mkor"> Koreksi pengurangan tagihan (dicatat negatif)</label></div>
   </div>
   <div class="mut hide" id="mnote" style="margin-top:10px">Periode tagihan ini sudah ditutup buku, jadi tidak bisa diubah atau dihapus. Gunakan koreksi.</div>
-  <div class="row" style="margin-top:16px;gap:6px"><button class="btn d ro-hide" id="mdel">Hapus</button><button class="btn s hide ro-hide" id="mkb" type="button">Buat koreksi</button><button class="btn p ro-hide" id="msave">Simpan</button></div>
+  <div class="row" style="margin-top:16px;gap:6px"><button class="btn d ro-hide" id="mdel" type="button">Hapus</button><button class="btn s hide ro-hide" id="mkb" type="button">Buat koreksi</button><button class="btn p ro-hide" id="msave" type="button">Simpan</button></div>
 </dialog>
 
 <dialog id="dlgH">
-  <div class="row" style="margin-bottom:14px"><b style="font-size:17px" id="htl">HPP dan RAP</b><button class="btn s" data-close="dlgH">Tutup</button></div>
+  <div class="row" style="margin-bottom:14px"><b style="font-size:17px" id="htl">HPP dan RAP</b><button class="btn s" data-close="dlgH" type="button">Tutup</button></div>
   <div class="t" style="font-weight:700;font-size:13px;color:var(--ot);margin-bottom:8px">Komponen HPP selain bangunan</div>
   <div class="f">
     <div><label>Tanah (alokasi per unit)</label><input id="ht" class="num" inputmode="numeric"></div>
@@ -348,32 +348,32 @@ h1,h2,h3,th,.brand b,.ct,.ph,.tab,dialog>.row>b,dialog>b{font-family:Poppins,sys
   <div class="t" style="font-weight:700;font-size:13px;color:var(--ot);margin:16px 0 8px">RAP bangunan per pos</div>
   <div class="f" id="rapf"></div><div class="mut" id="hnote" style="margin-top:8px"></div>
   <div class="sum" id="hsum"></div>
-  <div class="row" style="margin-top:16px"><span></span><button class="btn p ro-hide" id="hsave">Simpan</button></div>
+  <div class="row" style="margin-top:16px"><span></span><button class="btn p ro-hide" id="hsave" type="button">Simpan</button></div>
 </dialog>
 
 <dialog id="dlgO">
-  <div class="row" style="margin-bottom:14px"><b style="font-size:17px" id="otl">Opname</b><button class="btn s" data-close="dlgO">Tutup</button></div>
+  <div class="row" style="margin-bottom:14px"><b style="font-size:17px" id="otl">Opname</b><button class="btn s" data-close="dlgO" type="button">Tutup</button></div>
   <div class="f"><div><label>Tanggal opname</label><input type="date" id="od"></div><div><label>Catatan lapangan</label><input id="ocat"></div></div>
   <div class="mut" id="oinfo" style="margin:10px 0"></div><div id="obody"></div><div class="sum" id="osum"></div>
-  <div class="row" style="margin-top:14px"><span></span><button class="btn p ro-hide" id="osave">Simpan opname</button></div>
+  <div class="row" style="margin-top:14px"><span></span><button class="btn p ro-hide" id="osave" type="button">Simpan opname</button></div>
 </dialog>
 
 <dialog id="dlgOV">
-  <div class="row" style="margin-bottom:14px"><b style="font-size:17px" id="ovt"></b><button class="btn s" data-close="dlgOV">Tutup</button></div>
+  <div class="row" style="margin-bottom:14px"><b style="font-size:17px" id="ovt"></b><button class="btn s" data-close="dlgOV" type="button">Tutup</button></div>
   <div id="ovb"></div>
-  <div class="row" style="margin-top:14px;gap:6px;flex-wrap:wrap"><button class="btn d ro-hide" id="ovDel">Hapus</button><div class="rds"><button class="btn s" id="ovPdf">Ekspor PDF</button><button class="btn p s ro-hide" id="ovTag">Buat tagihan hutang</button></div></div>
+  <div class="row" style="margin-top:14px;gap:6px;flex-wrap:wrap"><button class="btn d ro-hide" id="ovDel" type="button">Hapus</button><div class="rds"><button class="btn s" id="ovPdf" type="button">Ekspor PDF</button><button class="btn p s ro-hide" id="ovTag" type="button">Buat tagihan hutang</button></div></div>
 </dialog>
 
 <dialog id="dlgB">
-  <div class="row" style="margin-bottom:14px"><b style="font-size:17px">Hapus blok</b><button class="btn s" data-close="dlgB">Batal</button></div>
+  <div class="row" style="margin-bottom:14px"><b style="font-size:17px">Hapus blok</b><button class="btn s" data-close="dlgB" type="button">Batal</button></div>
   <div class="f"><div class="w"><label>Blok</label><select id="dbk"></select></div></div>
   <div class="sum" id="dbi"></div>
   <div style="margin-top:10px"><label>Ketik nama blok untuk konfirmasi</label><input id="dbc" autocomplete="off"></div>
-  <div class="row" style="margin-top:14px"><span></span><button class="btn d ro-hide" id="dbgo" disabled>Hapus semua unit di blok ini</button></div>
+  <div class="row" style="margin-top:14px"><span></span><button class="btn d ro-hide" id="dbgo" type="button" disabled>Hapus semua unit di blok ini</button></div>
 </dialog>
 
 <dialog id="dlgI">
-  <div class="row" style="margin-bottom:14px"><b style="font-size:17px">Import transaksi</b><button class="btn s" data-close="dlgI">Tutup</button></div>
+  <div class="row" style="margin-bottom:14px"><b style="font-size:17px">Import transaksi</b><button class="btn s" data-close="dlgI" type="button">Tutup</button></div>
   <div class="mut">Kolom file: Tanggal, No. Bukti, Jenis, Akun, Kategori, Kode Unit, Pos RAP, Pihak, Uraian, Jumlah, Bayar Hutang, Akun Tujuan.</div>
   <div class="f" style="margin-top:12px">
     <div><label>Bulan impor</label><input type="month" id="im"></div>
@@ -383,17 +383,17 @@ h1,h2,h3,th,.brand b,.ct,.ph,.tab,dialog>.row>b,dialog>b{font-family:Poppins,sys
   <div class="rds" style="margin-top:10px"><a class="btn" id="itpl" href="https://docs.google.com/spreadsheets/d/1tM-hR_8LCljqjyKsNL5SgZfKpDGFSY7jYG7qF4rnv3Y/edit" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Template spreadsheet</a><button class="btn p" id="icheck" type="button">Periksa data</button></div>
   <div id="iprev" style="margin-top:12px"></div>
   <div class="hide" id="idupR" style="margin-top:6px"><label class="chip"><input type="checkbox" id="idup"> Izinkan baris yang tampak duplikat</label></div>
-  <div class="row" style="margin-top:14px;gap:8px"><span class="mut" id="iinfo"></span><button class="btn p ro-hide" id="igo" disabled>Impor</button></div>
+  <div class="row" style="margin-top:14px;gap:8px"><span class="mut" id="iinfo"></span><button class="btn p ro-hide" id="igo" type="button" disabled>Impor</button></div>
 </dialog>
 
 <dialog id="dlgTV">
-  <div class="row" style="margin-bottom:14px"><b style="font-size:17px" id="tvt">Detail</b><button class="btn s" data-close="dlgTV">Tutup</button></div>
+  <div class="row" style="margin-bottom:14px"><b style="font-size:17px" id="tvt">Detail</b><button class="btn s" data-close="dlgTV" type="button">Tutup</button></div>
   <div id="tvb"></div><div class="mut hide" id="tvn" style="margin-top:10px"></div>
   <div class="row" style="margin-top:14px"><span></span><div class="rds"><button class="btn s hide ro-hide" id="tvK" type="button">Buat jurnal koreksi</button><button class="btn p hide ro-hide" id="tvE" type="button">Edit</button></div></div>
 </dialog>
 
 <dialog id="dlgC">
-  <div class="row" style="margin-bottom:14px"><b style="font-size:17px" id="ctl">Akun</b><button class="btn s" data-close="dlgC">Tutup</button></div>
+  <div class="row" style="margin-bottom:14px"><b style="font-size:17px" id="ctl">Akun</b><button class="btn s" data-close="dlgC" type="button">Tutup</button></div>
   <div class="f">
     <div><label>Kode akun</label><input id="ck" placeholder="6-4101" autocomplete="off"></div>
     <div><label>Nama akun</label><input id="cn" autocomplete="off"></div>
@@ -409,7 +409,6 @@ const SUPABASE_URL = "https://ubgxfvfxokmvgypdbkgn.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable__OOI7klz9h5OcWSlAqdG_A_AD6cilCJ";
 const TABLE_NAME = "app_records";
 
-// GANTI DENGAN EMAIL GOOGLE UTAMA MAS WAHID (Hanya email ini yang bisa buka & edit tab Akses Pengguna)
 const SUPER_ADMIN_EMAIL = "pustaka.pemdaerah@gmail.com";
 const SUPER_ADMIN_NAME  = "M Wahid";
 /* ========================================================================= */
@@ -611,7 +610,6 @@ async function verifyGoogleUser(sessionUser){
     return;
   }
 
-  // Email Google lain yang belum didaftarkan otomatis masuk sebagai Tamu (Read-Only)
   const guestName = sessionUser.user_metadata?.full_name || email;
   start({ email, nama: guestName, role: "guest" });
   toast("Masuk sebagai Tamu (mode lihat saja).");
@@ -620,13 +618,11 @@ async function verifyGoogleUser(sessionUser){
 function applyGuestLock(){
   const guest = isGuest();
   document.body.classList.toggle("is-guest", guest);
-  document.querySelectorAll("dialog").forEach(dlg => {
-    dlg.querySelectorAll("input,select,textarea").forEach(el => {
-      if(guest){
-        el.disabled = true;
-      }
+  if(guest){
+    document.querySelectorAll("dialog").forEach(dlg => {
+      dlg.querySelectorAll("input,select,textarea").forEach(el => el.disabled = true);
     });
-  });
+  }
 }
 
 function start(u){
@@ -755,7 +751,11 @@ function openH(id){
 async function saveH(){
   if(!canEdit()) return readOnlyAlert();
   const hpp={t:num($("ht").value),i:num($("hi").value),f:num($("hf").value),l:num($("hl").value)},rap={};RAPC.forEach((c,i)=>rap[c]=num($("r"+i).value));
-  try{await db.collection("units").doc(curH.id).set({...strip(curH),hpp,...(treeOf(curH).rt.length?{}:{rap})});$("dlgH").close()}catch(e){toast("Gagal menyimpan.")}}
+  try{
+    await db.collection("units").doc(curH.id).set({...strip(curH),hpp,...(treeOf(curH).rt.length?{}:{rap})});
+    $("dlgH").close();
+    render();
+  }catch(e){toast("Gagal menyimpan.")}}
 
 /* ---------- BIAYA BANGUN ---------- */
 function renderBb(){
@@ -766,7 +766,7 @@ function renderBb(){
     box.querySelectorAll(".bbc").forEach(e=>e.onclick=()=>{$("bu").value=e.dataset.id;renderBb()});return}
   box.className="";const u=U.find(x=>x.id===id),R=RE[id]||{t:0,c:{}},r=rapT(u),kn=+u.kn||0;
   const kpd=TX.filter(t=>t.j==="Keluar"&&t.unit===id&&(t.k===KK[0]||t.k==="Upah Tukang")).reduce((a,t)=>a+ +t.a,0);
-  box.innerHTML=`<div class="card"><div class="row"><h3>${esc(u.kode)}</h3><div class="rds"><button class="btn s ro-hide" id="bbH">Ubah RAP</button><button class="btn p s ro-hide" id="bbE">+ Catat pengeluaran</button></div></div>
+  box.innerHTML=`<div class="card"><div class="row"><h3>${esc(u.kode)}</h3><div class="rds"><button class="btn s ro-hide" id="bbH" type="button">Ubah RAP</button><button class="btn p s ro-hide" id="bbE" type="button">+ Catat pengeluaran</button></div></div>
   <div class="mut">${esc(u.vendor||"Vendor belum dipilih")} · ${esc(u.kj||"Sistem kontrak belum ditentukan")}</div>
   <div class="grid" style="margin-top:12px">${KP("Nilai kontrak vendor",rpS(kn))+KP("Terbayar ke vendor",rpS(kpd))+KP("Sisa kontrak",rpS(Math.max(kn-kpd,0)))+KP("Total RAP",rpS(r))+KP("Realisasi",rpS(R.t),1)+KP("Sisa RAP",rpS(r-R.t))}</div></div>
   <h2>RAP dan realisasi per pos</h2>${TB(["Pos","RAP","Realisasi","Sisa"],1,RAPC.map(c=>{const a=+(u.rap||{})[c]||0,b=R.c[c]||0;return `<tr><td>${esc(c)}<div class="bar${a&&b>a?" over":""}" style="margin-top:5px;min-width:90px"><i style="width:${a?Math.min(100,b/a*100):0}%"></i></div></td><td class="r">${rp(a)}</td><td class="r">${rp(b)}</td><td class="r">${rp(a-b)}</td></tr>`}).join(""))}
@@ -864,7 +864,13 @@ async function saveT(){
   if(KOR&&!$("tur").value.trim())return toast("Isi alasan koreksi pada uraian.");
   if(KOR){d.a=rv("kd")==="-"?-a:a;d.kor=true;d.kref=KOR.id}
   const id=curT?curT.id:"t"+Date.now()+Math.random().toString(36).slice(2,5);
-  try{await db.collection("trx").doc(id).set(d);$("dlgT").close()}catch(e){toast("Gagal menyimpan transaksi.")}}
+  try{
+    await db.collection("trx").doc(id).set(d);
+    $("dlgT").close();
+    render();
+    toast("Transaksi tersimpan.");
+  }catch(e){toast("Gagal menyimpan transaksi.")}
+}
 function openM(id,pre){
   curM=id?MM.find(x=>x.id===id):null;const x=curM||{d:today(),...pre};
   $("munit").innerHTML='<option value="">Tanpa unit</option>'+U.map(u=>`<option value="${esc(u.id)}">${esc(u.kode)}</option>`).join("");
@@ -882,7 +888,12 @@ async function saveM(){
   if(!a||!p)return toast("Isi nama pihak dan jumlah tagihan.");if(isClosed(dt))return closedMsg(dt);
   if(kr&&!$("mur").value.trim())return toast("Isi alasan koreksi pada uraian.");
   const id=curM?curM.id:"h"+Date.now()+Math.random().toString(36).slice(2,5);
-  try{await db.collection("memo").doc(id).set({d:dt,p,a:kr?-a:a,unit:$("munit").value,ur:$("mur").value.trim(),kor:kr,...(curM&&curM.op?{op:curM.op}:{})});$("dlgM").close()}catch(e){toast("Gagal menyimpan tagihan.")}}
+  try{
+    await db.collection("memo").doc(id).set({d:dt,p,a:kr?-a:a,unit:$("munit").value,ur:$("mur").value.trim(),kor:kr,...(curM&&curM.op?{op:curM.op}:{})});
+    $("dlgM").close();
+    render();
+    toast("Tagihan tersimpan.");
+  }catch(e){toast("Gagal menyimpan tagihan.")}}
 
 /* ---------- UNIT ---------- */
 function toggle(){const s=$("status").value!=="Tersedia",kpr=curMetode()==="KPR";
@@ -983,7 +994,14 @@ async function save(){
       await db.collection("master").doc("m"+Date.now()+k).set({t:k,nama:val});
     }
   }
-  try{await db.collection("units").doc(id).set(d);$("dlg").close();if(cur)openV(id)}catch(e){toast("Gagal menyimpan unit.")}}
+  try{
+    await db.collection("units").doc(id).set(d);
+    $("dlg").close();
+    render();
+    toast("Unit tersimpan.");
+    if(cur)openV(id);
+  }catch(e){toast("Gagal menyimpan unit.")}
+}
 
 const UK=id=>{const u=U.find(x=>x.id===id);return u?u.kode:id};
 const splitK=k=>{const m=String(k||"").match(/^([^-]+)-(.+)$/);return m?[m[1],m[2]]:[String(k||""),""]};
@@ -997,7 +1015,7 @@ const refs=u=>({t:TX.filter(x=>x.unit===u.id).length,m:MM.filter(x=>x.unit===u.i
 async function delUnit(u){
   if(!canEdit()) return readOnlyAlert();
   const r=refs(u);if(r.t||r.m||r.o){toast("Unit "+u.kode+" belum bisa dihapus karena sudah punya transaksi, tagihan, atau opname.");return false}
-  try{await db.collection("units").doc(u.id).delete();return true}catch(e){toast("Gagal menghapus unit.");return false}}
+  try{await db.collection("units").doc(u.id).delete();render();return true}catch(e){toast("Gagal menghapus unit.");return false}}
 async function del(){if(!cur||!canEdit())return readOnlyAlert();if(await delUnit(cur))$("dlg").close()}
 function bulkNos(n,skip){const o=[];for(let i=1;o.length<n&&i<10000;i++){if(skip&&(i%10===0||i%10===4))continue;o.push(String(i).padStart(2,"0"))}return o}
 function bprev(){const n=Math.min(parseInt($("bjum").value)||0,200),b=normBl($("bblok").value),nos=bulkNos(n,$("bskip").checked);
@@ -1008,13 +1026,13 @@ async function bulk(){
   const tipe=$("bt").value.trim(),harga=num($("bh").value);let c=0;
   try{for(const no of bulkNos(n,$("bskip").checked)){const kode=blok+"-"+no;if(U.some(u=>u.kode.toUpperCase()===kode))continue;let id=kode;while(U.some(x=>x.id===id))id+="_"+Math.random().toString(36).slice(2,4);
       await db.collection("units").doc(id).set({kode,blok,no,tipe,lantai:1,harga,status:"Tersedia",pct:0,bst:"Belum Mulai",metode:"KPR",kprst:"Belum Pengajuan",tl:{},add:[],vendor:"",kj:"",kn:0,marketing:"",sales:"",bast:"",hpp:{},rap:{},upd:Date.now()});c++}
-    $("dlg2").close();toast(c+" unit dibuat di blok "+blok+".")}catch(e){toast("Pembuatan unit terhenti.")}}
+    $("dlg2").close();render();toast(c+" unit dibuat di blok "+blok+".")}catch(e){toast("Pembuatan unit terhenti.")}}
 function openDB(){if(!canEdit())return readOnlyAlert();const bs=blocks();$("dbk").innerHTML=bs.map(b=>`<option>${esc(b)}</option>`).join("");$("dbc").value="";dbInfo();$("dlgB").showModal()}
 function dbInfo(){const b=$("dbk").value,L=U.filter(u=>blokOf(u)===b),bad=L.filter(u=>{const r=refs(u);return r.t||r.m||r.o});
   $("dbi").innerHTML=b?"Blok <b>"+esc(b)+"</b> berisi "+L.length+" unit."+(bad.length?" Beberapa unit sudah punya transaksi/tagihan/opname.":" Semua unit siap dihapus."):"Belum ada blok.";
   $("dbgo").disabled=!canEdit()||!b||bad.length>0||$("dbc").value.trim().toUpperCase()!==b.toUpperCase()}
 async function delBlock(){if(!canEdit())return readOnlyAlert();const b=$("dbk").value,L=U.filter(u=>blokOf(u)===b);if(!b||!L.length)return;let c=0;
-  try{for(const u of L){const r=refs(u);if(r.t||r.m||r.o)continue;await db.collection("units").doc(u.id).delete();c++}$("dlgB").close();toast("Blok "+b+" dihapus ("+c+" unit).")}catch(e){toast("Gagal menghapus blok.")}}
+  try{for(const u of L){const r=refs(u);if(r.t||r.m||r.o)continue;await db.collection("units").doc(u.id).delete();c++}$("dlgB").close();render();toast("Blok "+b+" dihapus ("+c+" unit).")}catch(e){toast("Gagal menghapus blok.")}}
 
 /* ---------- TUTUP BUKU & KOREKSI ---------- */
 let TBD=[],KOR=null;
@@ -1033,9 +1051,10 @@ async function doTb(){
   if(!canEdit())return readOnlyAlert();
   const m=$("fm").value||today().slice(0,7),c=TBD.find(x=>x.m===m);
   try{
-    if(c){const last=lastTb();if(!last||last.m!==m)return toast("Hanya periode tutup buku terakhir yang bisa dibuka kembali.");await db.collection("tb").doc(c.id).delete();return toast("Periode dibuka kembali.")}
+    if(c){const last=lastTb();if(!last||last.m!==m)return toast("Hanya periode tutup buku terakhir yang bisa dibuka kembali.");await db.collection("tb").doc(c.id).delete();render();return toast("Periode dibuka kembali.")}
     const aks=[...new Set([...AKS,...TX.map(t=>t.ak)])].filter(Boolean),sal={};aks.forEach(a=>sal[a]=salAk(a,m));
     await db.collection("tb").doc("tb"+m).set({m,ts:Date.now(),by:ME?ME.nama:"",sal,tot:aks.reduce((s,a)=>s+sal[a],0)});
+    render();
     toast("Buku "+monthName(m)+" ditutup.")}catch(e){toast("Gagal memproses tutup buku.")}}
 function openKor(o){
   if(!canEdit())return readOnlyAlert();
@@ -1113,20 +1132,13 @@ async function impGo(){
     else docs.push(["i"+t0+"_"+i,{...base,j:x.j,ak:x.ak,k:x.k,ts:t0+i*2}])});
   $("igo").disabled=true;
   try{for(let i=0;i<docs.length;i+=15)await Promise.all(docs.slice(i,i+15).map(([id,d])=>db.collection("trx").doc(id).set(d)));
-    $("dlgI").close();$("fm").value=m;renderFin();toast(rows.length+" baris diimpor.")}
+    $("dlgI").close();$("fm").value=m;render();toast(rows.length+" baris diimpor.")}
   catch(e){toast("Impor terhenti.");$("igo").disabled=false}}
 function openI(){if(!canEdit())return readOnlyAlert();$("im").value=$("fm").value||today().slice(0,7);IMP=[];IMPR=[];$("iprev").innerHTML="";$("ipaste").value="";$("ifile").value="";$("igo").disabled=true;$("iinfo").textContent="";$("idupR").classList.add("hide");$("idup").checked=false;$("dlgI").showModal()}
 async function impFile(){
   const f=$("ifile").files[0];if(!f)return;const X=window.XLSX;if(!X)return toast("Pustaka Excel belum termuat.");
   const wb=X.read(await f.arrayBuffer(),{type:"array",cellDates:true}),nm=wb.SheetNames.find(s=>/transaksi/i.test(s))||wb.SheetNames[0];
   IMP=X.utils.sheet_to_json(wb.Sheets[nm],{header:1,raw:true,defval:""});$("ipaste").value="";impCheck()}
-async function impTpl(){
-  const X=window.XLSX;if(!X)return toast("Pustaka Excel belum termuat.");
-  const head=["Tanggal","No. Bukti","Jenis","Akun","Kategori","Kode Unit","Pos RAP","Pihak","Uraian","Jumlah","Bayar Hutang","Akun Tujuan"];
-  const ex=["CONTOH - abaikan baris ini","BKM-001","Penerimaan","BCA (Kantor)","Uang Muka",(U[0]&&U[0].kode)||"A-01","","Budi Santoso","Uang muka unit",25000000,"",""];
-  const wb=X.utils.book_new(),w1=X.utils.aoa_to_sheet([head,ex]);
-  X.utils.book_append_sheet(wb,w1,"Transaksi");
-  await saveBinaryFile("Template_Import_Transaksi.xlsx",X.write(wb,{type:"array",bookType:"xlsx"}));toast("Template diunduh.")}
 
 /* ---------- OPNAME & RAB/RAP ---------- */
 let RT=[],RF=1,RU="",RV="rap",RDIRTY=false,OP=[],curO=null,OVID=null;
@@ -1203,10 +1215,10 @@ function drawRab(){
   const {rt,rf}=treeOf(u);if(!rt.length){box.innerHTML='<div class="empty">Susun dan simpan RAP unit ini dulu.</div>';return}
   const mk=u.mk==null?15:+u.mk,f=1+mk/100,lv=x=>Math.round(lvq(x)*Math.round((+x.h||0)*f)),{L}=flat(rt,rf,lv),r0=flat(rt,rf).L.filter(r=>r.d===0).reduce((s,r)=>s+r.v,0),tr=L.filter(r=>r.d===0).reduce((s,r)=>s+r.v,0);
   const rows=L.filter(r=>r.v>0).map(r=>`<tr><td>${esc(r.c)}</td><td style="padding-left:${10+r.d*14}px">${r.hdr?`<b>${esc(r.x.n)}</b>`:esc(r.x.n)}</td><td class="r">${r.hdr?"":esc(r.x.q)}</td><td class="r">${r.hdr?"":esc(r.x.s||"")}</td><td class="r">${r.hdr?"":rp(Math.round((+r.x.h||0)*f))}</td><td class="r">${r.hdr?`<b>${rp(r.v)}</b>`:rp(r.v)}</td></tr>`).join("")+`<tr><td colspan="5"><b>TOTAL RAB</b></td><td class="r"><b>${rp(tr)}</b></td></tr>`;
-  box.innerHTML=`<div class="tools"><div style="flex:1;min-width:170px"><label>Markup overhead dan keuntungan (%)</label><input id="mk" type="number" min="0" max="100" step="0.5" value="${mk}"${isGuest()?" disabled":""}></div><button class="btn p" id="rabPdf" style="align-self:flex-end">Ekspor PDF RAB</button></div>
+  box.innerHTML=`<div class="tools"><div style="flex:1;min-width:170px"><label>Markup overhead dan keuntungan (%)</label><input id="mk" type="number" min="0" max="100" step="0.5" value="${mk}"${isGuest()?" disabled":""}></div><button class="btn p" id="rabPdf" type="button" style="align-self:flex-end">Ekspor PDF RAB</button></div>
   <div class="grid">${KP("Total RAP",rpS(r0))+KP("Total RAB",rpS(tr),1)+KP("Selisih",rpS(tr-r0))}</div>
   <div>${TB(["Kode","Uraian pekerjaan","Volume","Satuan","Harga satuan","Jumlah"],2,rows)}</div>`;
-  $("mk").onchange=async()=>{if(!canEdit())return readOnlyAlert();const v=Math.max(0,Math.min(100,parseFloat(String($("mk").value).replace(",","."))||0));try{await db.collection("units").doc(u.id).set({...strip(u),mk:v})}catch(e){toast("Gagal menyimpan markup.")}};
+  $("mk").onchange=async()=>{if(!canEdit())return readOnlyAlert();const v=Math.max(0,Math.min(100,parseFloat(String($("mk").value).replace(",","."))||0));try{await db.collection("units").doc(u.id).set({...strip(u),mk:v});render()}catch(e){toast("Gagal menyimpan markup.")}};
   $("rabPdf").onclick=()=>treePdf(u,rt,rf,f,true)}
 
 async function saveMut(a){
@@ -1216,7 +1228,13 @@ async function saveMut(a){
   if(!a)return toast("Isi jumlah mutasi.");if(from===to)return toast("Akun asal dan tujuan harus berbeda.");
   const ur=$("tur").value.trim()||"Mutasi antar akun",ts=Date.now(),mref="x"+ts+Math.random().toString(36).slice(2,5);
   const base={d,a,unit:"",rc:"",p:"",hut:false,ur,nb:$("tnb").value.trim(),by:ME?ME.email:"",mref};
-  try{await db.collection("trx").doc(mref+"a").set({...base,j:"Keluar",ak:from,k:MUTO,ts});await db.collection("trx").doc(mref+"b").set({...base,j:"Masuk",ak:to,k:MUTI,ts:ts+1});$("dlgT").close();toast("Mutasi tercatat.")}catch(e){toast("Gagal menyimpan mutasi.")}}
+  try{
+    await db.collection("trx").doc(mref+"a").set({...base,j:"Keluar",ak:from,k:MUTO,ts});
+    await db.collection("trx").doc(mref+"b").set({...base,j:"Masuk",ak:to,k:MUTI,ts:ts+1});
+    $("dlgT").close();
+    render();
+    toast("Mutasi tercatat.");
+  }catch(e){toast("Gagal menyimpan mutasi.")}}
 function recon(m){
   const aks=[...new Set([...AKS,...TX.map(t=>t.ak)])].filter(Boolean),sal=a=>TX.filter(t=>t.ak===a&&String(t.d)<=m+"-31").reduce((s,t)=>s+(t.j==="Masuk"?+t.a:-+t.a),0),tot=aks.reduce((s,a)=>s+sal(a),0);
   $("f-bku").insertAdjacentHTML("beforeend",`<h2>Rincian saldo akhir per akun</h2><div class="grid">${aks.map(a=>KP(esc(a),rpS(sal(a)))).join("")+KP("Total",rpS(tot),1)}</div>`)}
@@ -1230,7 +1248,7 @@ function renderOp(){
     box.querySelectorAll(".opc").forEach(e=>e.onclick=()=>{$("ou").value=e.dataset.id;renderOp()});return}
   box.className="";const u=U.find(x=>x.id===id),L=OPU(id),rt=ITEMS(u).reduce((a,x)=>a+x.v,0),o=L[L.length-1],cum=L.reduce((a,x)=>a+ +x.tot,0);
   const kpd=TX.filter(t=>t.j==="Keluar"&&t.unit===id&&(t.k===KK[0]||t.k==="Upah Tukang")).reduce((a,t)=>a+ +t.a,0);
-  box.innerHTML=`<div class="card"><div class="row"><h3>${esc(u.kode)}</h3><button class="btn p s ro-hide" id="opN">+ Opname baru</button></div>
+  box.innerHTML=`<div class="card"><div class="row"><h3>${esc(u.kode)}</h3><button class="btn p s ro-hide" id="opN" type="button">+ Opname baru</button></div>
   <div class="grid" style="margin-top:12px">${KP("Total RAP",rpS(rt))+KP("Progres terakhir",Math.round(o?o.pr:0)+"%",1)+KP("Nilai opname kumulatif",rpS(cum))+KP("Terbayar ke vendor",rpS(kpd))+KP("Sisa harus dibayar",rpS(cum-kpd))}</div></div>
   <h2>Riwayat opname</h2>${L.length?TB(["No","Tanggal","Progres","Nilai opname","Tagihan"],2,[...L].reverse().map(x=>`<tr class="cl" data-o="${esc(x.id)}"><td>${x.no}</td><td>${fd(x.d)}</td><td class="r">${Math.round(x.pr)}%</td><td class="r">${rp(x.tot)}</td><td class="r">${x.tg?"Sudah":"Belum"}</td></tr>`).join("")):'<div class="empty">Belum ada opname untuk unit ini.</div>'}`;
   $("opN").onclick=()=>openO(id);box.querySelectorAll("[data-o]").forEach(r=>r.onclick=()=>openOV(r.dataset.o))}
@@ -1262,15 +1280,18 @@ async function saveO(){
     await db.collection("opname").doc(id).set({unit:u.id,d:$("od").value||today(),no,det,tot:curO.tot,pr:+curO.pr.toFixed(2),cat:$("ocat").value.trim(),by:ME?ME.email:"",tg:false,vn:u.vendor||"",kj:u.kj||""});
     const cu=U.find(x=>x.id===u.id)||u;
     await db.collection("units").doc(u.id).set({...strip(cu),pct:pc,bst:pc>=100?"Selesai":pc<=0?"Belum Mulai":pc<25?"Pondasi":pc<55?"Struktur dan Dinding":pc<80?"Atap":"Finishing"});
-    $("dlgO").close();toast("Opname tersimpan.")}catch(e){toast("Gagal menyimpan opname.")}}
+    $("dlgO").close();
+    render();
+    toast("Opname tersimpan.");
+  }catch(e){toast("Gagal menyimpan opname.")}}
 function openOV(oid){
   const o=OP.find(x=>x.id===oid);if(!o)return;OVID=oid;const u=U.find(x=>x.id===o.unit)||{kode:o.unit};
   $("ovt").textContent="Opname ke-"+o.no+" · "+u.kode;
   $("ovb").innerHTML=`<div class="mut" style="margin-bottom:8px">${fd(o.d)} · Nilai ${rp(o.tot)} · Progres ${fx(o.pr)}%</div>`+opTbl(o);
   const L=OPU(o.unit),last=L[L.length-1];
   $("ovDel").classList.toggle("hide",!canEdit()||!(last&&last.id===oid));$("ovTag").classList.toggle("hide",!canEdit()||!!o.tg||!(o.vn||u.vendor)||!(o.tot>0));
-  $("ovDel").onclick=function(){sure(this,async()=>{try{await db.collection("opname").doc(oid).delete();if(o.tg)await db.collection("memo").doc("op"+oid).delete();$("dlgOV").close()}catch(e){toast("Gagal menghapus opname.")}})};
-  $("ovTag").onclick=async()=>{if(!canEdit())return readOnlyAlert();const p=o.vn||u.vendor;try{await db.collection("memo").doc("op"+oid).set({d:o.d,p,a:o.tot,unit:o.unit,ur:"Opname ke-"+o.no+" "+u.kode,op:oid});await db.collection("opname").doc(oid).set({...strip(o),tg:true});toast("Tagihan dibuat di Buku Pembantu Hutang.")}catch(e){toast("Gagal membuat tagihan.")}};
+  $("ovDel").onclick=function(){sure(this,async()=>{try{await db.collection("opname").doc(oid).delete();if(o.tg)await db.collection("memo").doc("op"+oid).delete();$("dlgOV").close();render()}catch(e){toast("Gagal menghapus opname.")}})};
+  $("ovTag").onclick=async()=>{if(!canEdit())return readOnlyAlert();const p=o.vn||u.vendor;try{await db.collection("memo").doc("op"+oid).set({d:o.d,p,a:o.tot,unit:o.unit,ur:"Opname ke-"+o.no+" "+u.kode,op:oid});await db.collection("opname").doc(oid).set({...strip(o),tg:true});render();toast("Tagihan dibuat di Buku Pembantu Hutang.")}catch(e){toast("Gagal membuat tagihan.")}};
   $("ovPdf").onclick=()=>opPdf(o,u);
   applyGuestLock();
   if(!$("dlgOV").open)$("dlgOV").showModal()}
@@ -1309,11 +1330,13 @@ async function saveC(){
     if(!curC)await db.collection("coa").doc("c"+Date.now()).set({t:"c",kode,nama,tipe:$("ct").value});
     else if(self.startsWith("c")){const o=CD.find(x=>x.id===self);await db.collection("coa").doc(self).set({...strip(o),kode,nama:$("cn").disabled?o.nama:nama})}
     else await db.collection("coa").doc("o"+self).set({t:"o",orig:self,kode});
-    $("dlgC").close()}catch(e){toast("Gagal menyimpan akun.")}}
+    $("dlgC").close();
+    render();
+  }catch(e){toast("Gagal menyimpan akun.")}}
 async function delC(){
   if(!canEdit())return readOnlyAlert();
   if(!curC)return;const self=String(curC[5]);
-  try{if(self.startsWith("c")){if(TX.some(t=>t.k===curC[1]||t.ak===curC[1]))return toast("Akun sudah dipakai transaksi.");await db.collection("coa").doc(self).delete()}$("dlgC").close()}catch(e){toast("Gagal menghapus.")}}
+  try{if(self.startsWith("c")){if(TX.some(t=>t.k===curC[1]||t.ak===curC[1]))return toast("Akun sudah dipakai transaksi.");await db.collection("coa").doc(self).delete()}$("dlgC").close();render()}catch(e){toast("Gagal menghapus.")}}
 
 const kvx=(l,v,w)=>`<div${w?' class="w"':""}><label>${l}</label><div>${v||"-"}</div></div>`;
 function viewT(id){
@@ -1494,10 +1517,6 @@ function renderDash(){
 
 function render(){
   recompute();rebuildCoa();fillBlocks();
-  if(document.querySelector("dialog[open]")){
-    applyGuestLock();
-    return;
-  }
   if($("dash")&&!$("dash").classList.contains("hide"))renderDash();
   if($("units")&&!$("units").classList.contains("hide"))renderUnits();
   if($("fin")&&!$("fin").classList.contains("hide"))renderFin();
@@ -1540,12 +1559,12 @@ $("tAdd").onclick=()=>openT(null);
 $("tk").onchange=togT;$("tunit").onchange=togT;
 document.querySelectorAll("input[name=tj]").forEach(r=>r.onchange=()=>{fillT(tjv());togT()});
 $("tsave").onclick=saveT;
-$("tdel").onclick=function(){sure(this,async()=>{if(!curT||!canEdit())return;try{if(curT.mref){await db.collection("trx").doc(curT.mref+"a").delete();await db.collection("trx").doc(curT.mref+"b").delete()}else await db.collection("trx").doc(curT.id).delete();$("dlgT").close()}catch(e){toast("Gagal menghapus.")}})};
+$("tdel").onclick=function(){sure(this,async()=>{if(!curT||!canEdit())return;try{if(curT.mref){await db.collection("trx").doc(curT.mref+"a").delete();await db.collection("trx").doc(curT.mref+"b").delete()}else await db.collection("trx").doc(curT.id).delete();$("dlgT").close();render()}catch(e){toast("Gagal menghapus.")}})};
 $("tkor").onclick=()=>{$("dlgT").close();if(curT)openKor(curT)};
 
 $("hAdd").onclick=()=>openM(null);
 $("msave").onclick=saveM;
-$("mdel").onclick=function(){sure(this,async()=>{if(!curM||!canEdit())return;try{await db.collection("memo").doc(curM.id).delete();$("dlgM").close()}catch(e){toast("Gagal menghapus.")}})};
+$("mdel").onclick=function(){sure(this,async()=>{if(!curM||!canEdit())return;try{await db.collection("memo").doc(curM.id).delete();$("dlgM").close();render()}catch(e){toast("Gagal menghapus.")}})};
 $("mkb").onclick=()=>{$("dlgM").close();if(curM)openM(null,{p:curM.p,unit:curM.unit,ur:"Koreksi: "+(curM.ur||"Tagihan"),kor:true})};
 
 $("hsave").onclick=saveH;
