@@ -380,7 +380,7 @@ h1,h2,h3,th,.brand b,.ct,.ph,.tab,dialog>.row>b,dialog>b{font-family:Poppins,sys
     <div><label>File Excel atau CSV</label><input type="file" id="ifile" accept=".xlsx,.xls,.csv"></div>
     <div class="w"><label>Atau tempel dari spreadsheet</label><textarea id="ipaste" rows="3"></textarea></div>
   </div>
-  <div class="rds" style="margin-top:10px"><button class="btn" id="itpl" type="button">Unduh template Excel</button><button class="btn p" id="icheck" type="button">Periksa data</button></div>
+  <div class="rds" style="margin-top:10px"><a class="btn" id="itpl" href="https://docs.google.com/spreadsheets/d/1tM-hR_8LCljqjyKsNL5SgZfKpDGFSY7jYG7qF4rnv3Y/edit" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Template spreadsheet</a><button class="btn p" id="icheck" type="button">Periksa data</button></div>
   <div id="iprev" style="margin-top:12px"></div>
   <div class="hide" id="idupR" style="margin-top:6px"><label class="chip"><input type="checkbox" id="idup"> Izinkan baris yang tampak duplikat</label></div>
   <div class="row" style="margin-top:14px;gap:8px"><span class="mut" id="iinfo"></span><button class="btn p ro-hide" id="igo" disabled>Impor</button></div>
@@ -1544,7 +1544,7 @@ $("hsave").onclick=saveH;
 $("bk").onchange=renderFin;$("hp").onchange=renderHut;$("pu").onchange=renderPia;
 $("pdfBtn").onclick=exportPdf;
 $("impBtn").onclick=openI;$("ifile").onchange=impFile;$("ipaste").oninput=()=>{IMP=window.XLSX?window.XLSX.utils.sheet_to_json(window.XLSX.read($("ipaste").value,{type:"string"}).Sheets.Sheet1,{header:1,defval:""}):[];};
-$("icheck").onclick=impCheck;$("igo").onclick=impGo;$("itpl").onclick=impTpl;
+$("icheck").onclick=impCheck;$("igo").onclick=impGo;$("itpl").onclick=()=>{};
 $("csave").onclick=saveC;$("cdel").onclick=delC;
 $("ru").onchange=()=>{RU=$("ru").value;REDIT=false;loadRap();drawRap();if(RV==="rab")drawRab()};
 $("hb").onchange=renderHpp;
