@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>D’Beringin Hills Ngaliyan · Monitoring dan Keuangan</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 :root{--bg:#fff;--soft:#faf8f6;--tx:#1c1b1a;--mu:#8a8580;--bd:#efebe6;--or:#ff910b;--or2:#fff4e7;--or3:#ffdeb6;--ink:#1c1b1a;--ot:#d97500;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -103,10 +107,6 @@ h1,h2,h3,th,.brand b,.ct,.ph,.tab,dialog>.row>b,dialog>b{font-family:Poppins,sys
 .rw.hd{background:var(--soft);border-radius:8px}.rw.hd .nm{font-weight:700}
 .rw.d1{padding-left:14px}.rw.d2{padding-left:28px}.rw.d3{padding-left:42px}.rw.d4{padding-left:56px}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 <body>
 <div id="toast" popover="manual"></div>
@@ -541,7 +541,7 @@ const COA=[
 ["6-3101","Pajak","Beban",["Pajak"]],
 ["6-9101","Pengeluaran Lain-lain","Beban",["Pengeluaran Lain"]]];
 const KODE={};COA.forEach(a=>(a[3]||[]).forEach(c=>KODE[c]=a[0]));
-let SUB="bku";const LOGIN_ON=false;let DIRTY=false,VID=null;
+let SUB="bku";const LOGIN_ON=true;let DIRTY=false,VID=null;
 const SUBN={bku:"Buku Kas Umum",kas:"Buku Pembantu Kas Tunai",bank:"Buku Pembantu Bank",hut:"Buku Pembantu Hutang",pia:"Buku Pembantu Piutang",rec:"Daftar Penerimaan",lap:"Laporan Penerimaan dan Pengeluaran Kas",coa:"Daftar Akun (COA)",kor:"Jurnal Koreksi"};
 const mt=u=>String(u.metode||"").startsWith("Cash")?"Cash":"KPR";
 const hasFin=()=>!!ME&&ME.role!=="guest",isAdm=()=>!!ME&&ME.role==="admin";
@@ -1060,7 +1060,7 @@ function drawRab(){
   if(!u){box.innerHTML='<div class="empty">Pilih unit untuk membuat RAB.</div>';return}
   const {rt,rf}=treeOf(u);if(!rt.length){box.innerHTML='<div class="empty">Susun dan simpan RAP unit ini dulu.</div>';return}
   const mk=u.mk==null?15:+u.mk,f=1+mk/100,lv=x=>Math.round(lvq(x)*Math.round((+x.h||0)*f)),{L}=flat(rt,rf,lv),r0=flat(rt,rf).L.filter(r=>r.d===0).reduce((s,r)=>s+r.v,0),tr=L.filter(r=>r.d===0).reduce((s,r)=>s+r.v,0);
-  const rows=L.filter(r=>r.v>0).map(r=>`<tr><td>${esc(r.c)}</td><td style="padding-left:${10+r.d*14}px">${r.hdr?`<b>${esc(r.x.n)}</b>`:esc(r.x.n)}</td><td class="r">${r.hdr?"":esc(r.x.q)}</td><td class="r">${r.hdr?"":esc(r.x.s||"")}</td><td class="r">${r.hdr?"":rp(Math.round((+r.x.h||0)*f))}</td><td class="r">${r.hdr?`<b>${rp(r.v)}</b>`:rp(r.v)}</td></tr>`).join("")+`<tr><td colspan="5"><b>TOTAL RAB</b></td><td class="r"><b>${rp(tr)}</b></td></tr>`;
+  const rows=L.filter(r=>r.v>0).map(r=>`<tr><td>${esc(r.c)}</td><td style="padding-left:${10+r.d*14}px">${r.hdr?`<b>${esc(r.x.n)}</b>`:esc(r.x.n)}</td><td class="r">${r.hdr?"":esc(r.x.q)}</td><td class="r">${r.hdr?"":esc(r.x.s||"")}</td><td class="r">${r.hdr?"":rp(Math.round((+x.h||0)*f))}</td><td class="r">${r.hdr?`<b>${rp(r.v)}</b>`:rp(r.v)}</td></tr>`).join("")+`<tr><td colspan="5"><b>TOTAL RAB</b></td><td class="r"><b>${rp(tr)}</b></td></tr>`;
   box.innerHTML=`<div class="tools"><div style="flex:1;min-width:170px"><label>Markup overhead dan keuntungan (%)</label><input id="mk" type="number" min="0" max="100" step="0.5" value="${mk}"></div><button class="btn p" id="rabPdf" style="align-self:flex-end">Ekspor PDF RAB</button></div>
   <div class="grid">${KP("Total RAP",rpS(r0))+KP("Total RAB",rpS(tr),1)+KP("Selisih",rpS(tr-r0))}</div>
   <div>${TB(["Kode","Uraian pekerjaan","Volume","Satuan","Harga satuan","Jumlah"],2,rows)}</div>`;
