@@ -771,11 +771,14 @@ function renderAD(){
   bind($("adl"),AD,r=>{r?renderAD():adSum()});adSum()}
 function fillM(k,keep){
   keep=keep==="__new"?"":keep;
-  const names=[...M[k]];
+  const baseList=Array.isArray(M?.[k])?M[k]:[];
+  const names=[...baseList];
   if(keep&&!names.includes(keep))names.push(keep);
+  const label=(typeof ML==="object"&&ML&&ML[k])?ML[k]:k;
   const box=$("m-"+k);
-  if(box&&!$(k)){
-    box.innerHTML=`<label>${ML[k]}</label><select id="${k}"></select><input id="${k}_new" class="hide" style="margin-top:6px" placeholder="Nama ${ML[k].toLowerCase()} baru">`;
+  if(!box)return;
+  if(!$(k)){
+    box.innerHTML=`<label>${label}</label><select id="${k}"></select><input id="${k}_new" class="hide" style="margin-top:6px" placeholder="Nama ${String(label).toLowerCase()} baru">`;
   }
   const el=$(k),nw=$(k+"_new");
   if(!el)return;
