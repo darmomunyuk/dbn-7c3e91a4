@@ -1660,6 +1660,9 @@ $("icheck").onclick=impCheck;$("igo").onclick=impGo;$("itpl").onclick=()=>{};
 $("csave").onclick=saveC;$("cdel").onclick=delC;
 $("ru").onchange=()=>{RU=$("ru").value;REDIT=false;loadRap();drawRap();if(RV==="rab")drawRab()};
 $("hb").onchange=renderHpp;
+$("osave").onclick=saveO;
+$("ou").onchange=renderOp;
+$("bu").onchange=renderBb;
 $("usave").onclick=saveUser;
 
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{const d=$(b.dataset.close);if(d)d.close()});
