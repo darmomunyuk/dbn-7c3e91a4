@@ -770,12 +770,40 @@ function renderAD(){
   $("adl").innerHTML=(AD.length?'<div class="ad ah"><span>Pekerjaan</span><span>Nilai (Rp)</span><span>Progres (%)</span><span></span></div>':"")+AD.map((a,i)=>`<div class="ad"><input data-i="${i}" data-k="n" placeholder="Contoh: kanopi, tambah kamar" value="${esc(a.n)}"><input class="num" data-i="${i}" data-k="v" inputmode="numeric" placeholder="Nilai Rp" value="${a.v?fmt(a.v):""}"><input data-i="${i}" data-k="p" type="number" min="0" max="100" placeholder="0-100" value="${a.p||""}"><button class="btn x d" data-r="${i}" type="button">×</button></div>`).join("");
   bind($("adl"),AD,r=>{r?renderAD():adSum()});adSum()}
 function fillM(k,keep){
-  keep=keep==="__new"?"":keep;const names=[...M[k]];if(keep&&!names.includes(keep))names.push(keep);
-  $(k).innerHTML='<option value="">Pilih '+ML[k].toLowerCase()+'</option>'+names.map(n=>`<option>${esc(n)}</option>`).join("");$(k).value=keep||""}
-const mv=k=>$(k).value;
+  keep=keep==="__new"?"":keep;
+  const names=[...M[k]];
+  if(keep&&!names.includes(keep))names.push(keep);
+  const box=$("m-"+k);
+  if(box&&!$(k)){
+    box.innerHTML=`<label>${ML[k]}</label><select id="${k}"></select><input id="${k}_new" class="hide" style="margin-top:6px" placeholder="Nama ${ML[k].toLowerCase()} baru">`;
+  }
+  const el=$(k),nw=$(k+"_new");
+  if(!el)return;
+  el.innerHTML=`<option value="">Pilih ${ML[k].toLowerCase()}</option>`
+    +names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("")
+    +`<option value="__new">+ Tambah ${ML[k].toLowerCase()} baru…</option>`;
+  el.value=keep||"";
+  if(nw)nw.classList.add("hide");
+  el.onchange=()=>{
+    if(!nw)return;
+    const isNew=el.value==="__new";
+    nw.classList.toggle("hide",!isNew);
+    if(isNew)nw.focus();
+  };
+}
+const mv=k=>{
+  const el=$(k);
+  if(!el)return"";
+  if(el.value==="__new")return($(k+"_new")?.value||"").trim();
+  return el.value;
+};
 function rebuildM(){
-  Object.keys(ML).forEach(k=>{M[k]=[...new Set([...(k==="vendor"?VD:[]),...MD.filter(x=>x.t===k).map(x=>x.nama)])].filter(Boolean).sort((a,b)=>a.localeCompare(b,"id"))});
-  if($("dlg").open)Object.keys(ML).forEach(k=>fillM(k,$(k).value));render()}
+  Object.keys(ML).forEach(k=>{
+    M[k]=[...new Set([...(k==="vendor"?VD:[]),...MD.filter(x=>x.t===k).map(x=>x.nama)])].filter(Boolean).sort((a,b)=>a.localeCompare(b,"id"));
+  });
+  if($("dlg").open)Object.keys(ML).forEach(k=>fillM(k,$(k)?$(k).value:""));
+  render();
+}
 function openV(id){
   const u=U.find(x=>x.id===id);if(!u)return;VID=id;
   const h=+u.harga||0,pd=paid(u),pp=h?Math.min(100,pd/h*100):0,sold=u.status!=="Tersedia",st=TLS[mt(u)],t=u.tl||{},ad=u.add||[],r=rapT(u),tx=TX.filter(x=>x.j==="Masuk"&&x.unit===id);
@@ -808,6 +836,12 @@ async function save(){
   const d={...(cur?strip(cur):{}),kode,blok,no:nomor,tipe:$("tipe").value.trim(),lantai:+rv("lantai"),harga:num($("harga").value),status:$("status").value,konsumen:$("konsumen").value.trim(),marketing:mv("marketing"),sales:mv("sales"),metode:curMetode(),bank:$("bank").value,kprst:$("kprst").value,tl:TL,
     pct:+$("pct").value||0,bst:$("bst").value,bast:$("bast").value,tmulai:$("tmulai").value,tselesai:$("tselesai").value,lb:$("lb").value.trim(),lt:$("lt").value.trim(),vendor:mv("vendor"),kj:rv("kj"),kn:num($("kn").value),add:AD.filter(a=>a.n||a.v).map(a=>({n:String(a.n||"").trim(),v:+a.v||0,p:+a.p||0})),cat:$("cat").value.trim(),upd:Date.now()};
   let id=cur?cur.id:kode.replace(/[^A-Za-z0-9_-]/g,"_");if(!cur)while(U.some(x=>x.id===id))id+="_"+Math.random().toString(36).slice(2,4);
+  for(const k of Object.keys(ML)){
+    const val=mv(k);
+    if(val&&!M[k].includes(val)){
+      await db.collection("master").doc("m"+Date.now()+k).set({t:k,nama:val});
+    }
+  }
   try{await db.collection("units").doc(id).set(d);$("dlg").close();if(cur)openV(id)}catch(e){toast("Gagal menyimpan unit.")}}
 
 const UK=id=>{const u=U.find(x=>x.id===id);return u?u.kode:id};
