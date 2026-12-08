@@ -404,6 +404,21 @@ h1,h2,h3,th,.brand b,.ct,.ph,.tab,dialog>.row>b,dialog>b{font-family:Poppins,sys
   <div class="row" style="margin-top:16px"><button class="btn d ro-hide" id="cdel" type="button">Hapus</button><button class="btn p ro-hide" id="csave" type="button">Simpan</button></div>
 </dialog>
 
+<dialog id="dlgRapImp">
+  <div class="row" style="margin-bottom:14px"><b style="font-size:17px" id="ritl">Import Excel ke RAP</b><button class="btn s" data-close="dlgRapImp" type="button">Tutup</button></div>
+  <div class="mut">Mendukung format Excel RAB Anda (kolom: <b>NO</b>, <b>ITEM PEKERJAAN</b>, <b>VOLUME</b>, <b>SAT</b>, <b>HARGA SATUAN</b>, <b>JUMLAH HARGA</b>). Sistem otomatis menyusun hierarki divisi (`1`, `a.`, `-`) dan menyesuaikan penomoran menjadi kode bertingkat (`1`, `1.1`, `1.1.1`) sesuai struktur RAP aplikasi.</div>
+  <div class="f" style="margin-top:12px">
+    <div class="w"><label>File Excel (.xlsx / .xls)</label><input type="file" id="rifile" accept=".xlsx,.xls,.csv"></div>
+    <div id="risheetR" class="w hide"><label>Pilih Sheet</label><select id="risheet"></select></div>
+  </div>
+  <div class="rds" style="margin-top:10px">
+    <button class="btn s" id="ritpl" type="button">Unduh Template Excel</button>
+    <button class="btn p s" id="richeck" type="button">Periksa &amp; Petakan</button>
+  </div>
+  <div id="riprev" style="margin-top:12px"></div>
+  <div class="row" style="margin-top:14px;gap:8px"><span class="mut" id="riinfo"></span><button class="btn p ro-hide" id="rigo" type="button" disabled>Masuk ke RAP</button></div>
+</dialog>
+
 <script>
 /* ================= KONFIGURASI SUPABASE & PEMILIK UTAMA ================= */
 const SUPABASE_URL = "https://ubgxfvfxokmvgypdbkgn.supabase.co";
@@ -1168,7 +1183,7 @@ const lbOf=u=>String(u.lb||((String(u.tipe||"").match(/(\d+)\s*\/\s*(\d+)/)||[])
 const ltOf=u=>String(u.lt||((String(u.tipe||"").match(/(\d+)\s*\/\s*(\d+)/)||[])[2]||"")).trim();
 const kopU=u=>[["Unit",u.kode],["Pemilik",u.konsumen||"-"],["Luas Bangunan",lbOf(u)?lbOf(u)+" m2":"-"],["Luas Tanah",ltOf(u)?ltOf(u)+" m2":"-"]];
 const kopRap=u=>[...kopU(u),["Vendor",u.vendor||"-"],["Jenis Kontrak",u.kj||"-"],["Nilai Kontrak",+u.kn?rp(u.kn):"-"],["Tanggal Mulai",fd(u.tmulai)],["Target Selesai",fd(u.tselesai)],["Tanggal Opname",OPU(u.id).map(o=>fd(o.d)).join(", ")||"-",true]];
-const SAT=["m1","m2","m3","kg","Ls"];
+const SAT=["m1","m2","m3","kg","Ls","ttk","unit"];
 const lvq=x=>parseFloat(String(x.q).replace(",","."))||0;
 const PBC=[["Pembesian","kg"],["Bekesting","m2"],["Cor beton","m3"]];
 const CAT=[
@@ -1237,6 +1252,236 @@ function drawRab(){
   <div>${TB(["Kode","Uraian pekerjaan","Volume","Satuan","Harga satuan","Jumlah"],2,rows)}</div>`;
   $("mk").onchange=async()=>{if(!canEdit())return readOnlyAlert();const v=Math.max(0,Math.min(100,parseFloat(String($("mk").value).replace(",","."))||0));try{await db.collection("units").doc(u.id).set({...strip(u),mk:v});render()}catch(e){toast("Gagal menyimpan markup.")}};
   $("rabPdf").onclick=()=>treePdf(u,rt,rf,f,true)}
+
+
+/* ---------- IMPORT EXCEL KE RAP (AUTO-NUMBERING & HIERARKI) ---------- */
+let RIWB=null,RIPARSED=[];
+function normSat(s){
+  const t=String(s==null?"":s).trim();if(!t)return"Ls";
+  const l=t.toLowerCase();
+  if(l==="ls")return"Ls";
+  if(l==="m"||l==="m'")return"m1";
+  return t;
+}
+function matchRapPos(name){
+  const n=hk(name);
+  if(!n)return"Lain-lain";
+  const exact=RAPC.find(c=>hk(c)===n);
+  if(exact)return exact;
+  if(/struktur bawah|pondasi|sloof|septictank|septic/.test(n))return"Pekerjaan Struktur Bawah";
+  if(/struktur atas|kolom|balok|ring balok|dak|topi|tangga/.test(n))return"Pekerjaan Struktur Atas";
+  if(/dinding|bata|plester|acian|cat dinding|meja dapur/.test(n))return"Pekerjaan Dinding";
+  if(/plafond|plafon|keramik|granit|homogeneous|lantai|plint|beton ekspos/.test(n))return"Pekerjaan Pas. Plafond Dan Keramik";
+  if(/atap|genteng|nok|listplank|jurai|baja ringan/.test(n))return"Pekerjaan Atap";
+  if(/mekanikal|elektrikal|plumbing|mep|listrik|lampu|downlight|saklar|sakelar|stop kontak|mcb|pipa|air|sanitair|closet|kran|shower|sink|drain/.test(n))return"Pekerjaan Mekanikal, Elektrikal dan Plumbing";
+  if(/halaman|carport|lean|rabat|paving|pagar/.test(n))return"Pekerjaan Halaman";
+  if(/kusen|pintu|jendela|aluminium|daun|boven/.test(n))return"Pekerjaan Kusen dan Daun Pintu/Jendela";
+  return"Lain-lain";
+}
+function parseNumVol(v){
+  if(typeof v==="number")return isNaN(v)?0:v;
+  let s=String(v==null?"":v).trim();if(!s)return 0;
+  if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,"").replace(",",".");
+  else if(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s))s=s.replace(/,/g,"");
+  else s=s.replace(",",".");
+  const n=parseFloat(s);return isNaN(n)?0:n;
+}
+function parseRapSheet(rows){
+  // Cari baris header tabel (memuat ITEM PEKERJAAN / URAIAN & VOLUME / HARGA)
+  let hIdx=-1,col={no:-1,nm:-1,vol:-1,sat:-1,hrg:-1,jml:-1};
+  for(let r=0;r<Math.min(rows.length,35);r++){
+    const hr=(rows[r]||[]).map(c=>hk(String(c==null?"":c).replace(/\n/g," ")));
+    const iNm=hr.findIndex(h=>/^(item pekerjaan|uraian pekerjaan|uraian|pekerjaan|deskripsi)/.test(h));
+    const iVol=hr.findIndex(h=>/^volume/.test(h));
+    const iHrg=hr.findIndex(h=>/^harga satuan/.test(h));
+    if(iNm>=0&&(iVol>=0||iHrg>=0)){
+      hIdx=r;
+      col.no=hr.findIndex(h=>/^(no|kode|nomor)$/.test(h));
+      col.nm=iNm;
+      col.vol=iVol;
+      col.sat=hr.findIndex(h=>/^(sat|satuan)$/.test(h));
+      col.hrg=iHrg;
+      col.jml=hr.findIndex(h=>/^(jumlah|total)/.test(h));
+      break;
+    }
+  }
+  if(hIdx<0)return{err:"Header tabel tidak ditemukan. Pastikan Excel memiliki kolom 'NO', 'ITEM PEKERJAAN' (atau 'URAIAN PEKERJAAN'), 'VOLUME', 'SAT', dan 'HARGA SATUAN'."};
+
+  const out=[];
+  let curDiv=null,curSub=null;
+  const g=(r,k)=>col[k]>=0&&col[k]<r.length?r[col[k]]:"";
+
+  for(let r=hIdx+1;r<rows.length;r++){
+    const row=rows[r]||[];
+    if(!row.some(c=>String(c==null?"":c).trim()!==""))continue;
+    const rawNo=String(g(row,"no")??"").trim();
+    const rawNm=String(g(row,"nm")??"").trim();
+    if(!rawNm&&!rawNo)continue;
+
+    const nmLow=hk(rawNm);
+    // Lewati baris SUB TOTAL / TOTAL / tanda tangan footer
+    if(/^(sub total|subtotal|total rab|total rap|total anggaran|estimasi biaya|harga per m2|dibuat|diperiksa|d'beringin|dberingin)/.test(nmLow))continue;
+    if(!rawNm)continue;
+
+    const vol=parseNumVol(g(row,"vol"));
+    const sat=normSat(g(row,"sat"));
+    const hrg=pamt(g(row,"hrg"));
+    const jml=pamt(g(row,"jml"));
+    const hasVal=vol>0||hrg>0||jml>0;
+
+    // Deteksi level hierarki dari kolom NO atau awalan teks ITEM PEKERJAAN
+    const isRoman=/^[IVXLCDM]+\.?$/i.test(rawNo);
+    const isTopNum=/^\d+\.?$/.test(rawNo);
+    const isAlpha=/^[a-zA-Z]\.?$/.test(rawNo);
+    const isDotCode=/^\d+(\.\d+)+$/.test(rawNo);
+    const hasDash=/^[-–•]\s*/.test(rawNm);
+    const cleanNm=rawNm.replace(/^[-–•]\s*/,"").trim();
+
+    if((isTopNum||isRoman)&&!hasVal){
+      // Level 0: Divisi Utama (contoh: 1 | Pekerjaan Struktur Bawah)
+      const id=nid();
+      const pos=matchRapPos(cleanNm);
+      curDiv={i:id,pid:"",n:cleanNm,pos};
+      curSub=null;
+      out.push(curDiv);
+    }else if(isAlpha||(isDotCode&&rawNo.split(".").length===2&&!hasVal)){
+      // Level 1: Sub-divisi (contoh: a. | Pondasi Batu Belah)
+      if(!curDiv){
+        const did=nid();
+        curDiv={i:did,pid:"",n:matchRapPos(cleanNm),pos:matchRapPos(cleanNm)};
+        out.push(curDiv);
+      }
+      const sid=nid();
+      if(hasVal){
+        // Sub-divisi langsung memiliki volume & harga (contoh: 4.a Plafond Gypsum 40.5 m2 Rp 122.000)
+        curSub=null;
+        const unitHrg=hrg||(vol>0?Math.round(jml/vol):jml);
+        out.push({i:sid,pid:curDiv.i,n:cleanNm,q:String(vol||1),s:sat,h:unitHrg});
+      }else{
+        curSub={i:sid,pid:curDiv.i,n:cleanNm};
+        out.push(curSub);
+      }
+    }else if(hasVal||hasDash||!rawNo){
+      // Level 2 (atau anak langsung dari curSub / curDiv): Item pekerjaan detail
+      if(!hasVal&&!hasDash)continue; // baris catatan kosong tanpa nilai
+      if(!curDiv){
+        const did=nid();
+        const pos=matchRapPos(cleanNm);
+        curDiv={i:did,pid:"",n:pos,pos};
+        out.push(curDiv);
+      }
+      const parentId=curSub?curSub.i:curDiv.i;
+      const qVal=vol>0?vol:1;
+      const unitHrg=hrg||(qVal>0?Math.round(jml/qVal):jml);
+      out.push({i:nid(),pid:parentId,n:cleanNm,q:String(qVal),s:sat,h:unitHrg});
+    }
+  }
+
+  // Bersihkan header kosong yang tidak memiliki anak sama sekali
+  const hasChild=new Set(out.map(x=>x.pid).filter(Boolean));
+  const cleaned=out.filter(x=>x.q!==undefined||hasChild.has(x.i));
+  if(!cleaned.length)return{err:"Tidak ada baris item pekerjaan valid yang terbaca dari sheet ini."};
+  return{rt:cleaned};
+}
+
+function openRapImp(){
+  if(!canEdit())return readOnlyAlert();
+  const u=U.find(x=>x.id===RU);if(!u)return toast("Pilih unit terlebih dahulu.");
+  RIWB=null;RIPARSED=[];
+  $("ritl").textContent="Import Excel ke RAP · "+u.kode;
+  $("rifile").value="";
+  $("risheetR").classList.add("hide");
+  $("riprev").innerHTML="";
+  $("riinfo").textContent="";
+  $("rigo").disabled=true;
+  $("dlgRapImp").showModal();
+}
+
+async function onRapImpFile(){
+  const f=$("rifile").files[0];if(!f)return;
+  const X=window.XLSX;if(!X)return toast("Pustaka Excel belum termuat.");
+  try{
+    RIWB=X.read(await f.arrayBuffer(),{type:"array",raw:true});
+    const sheets=RIWB.SheetNames||[];
+    if(sheets.length>1){
+      $("risheetR").classList.remove("hide");
+      $("risheet").innerHTML=sheets.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");
+      const def=sheets.find(s=>/rab|rap|boq/i.test(s))||sheets[0];
+      $("risheet").value=def;
+    }else{
+      $("risheetR").classList.add("hide");
+      $("risheet").innerHTML=sheets.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");
+    }
+    checkRapImp();
+  }catch(e){
+    toast("Gagal membaca file Excel: "+(e.message||"format tidak didukung"));
+  }
+}
+
+function checkRapImp(){
+  if(!RIWB)return toast("Pilih file Excel terlebih dahulu.");
+  const X=window.XLSX;
+  const shName=$("risheet").value||RIWB.SheetNames[0];
+  const rows=X.utils.sheet_to_json(RIWB.Sheets[shName],{header:1,raw:true,defval:""});
+  const res=parseRapSheet(rows);
+  if(res.err){
+    RIPARSED=[];
+    $("riprev").innerHTML='<div class="sum" style="color:#c0392b">'+esc(res.err)+'</div>';
+    $("rigo").disabled=true;
+    $("riinfo").textContent="";
+    return;
+  }
+  RIPARSED=res.rt;
+  // Hitung penomoran otomatis via flat() agar kode langsung terlihat (1, 1.1, 1.1.1)
+  const {L}=flat(RIPARSED,1);
+  const tot=L.filter(r=>r.d===0).reduce((s,r)=>s+r.v,0);
+  const itemCount=L.filter(r=>!r.hdr).length;
+  const divCount=L.filter(r=>r.d===0).length;
+
+  $("riprev").innerHTML='<div class="grid">'+KP("Divisi",divCount)+KP("Item Pekerjaan",itemCount)+KP("Total RAP",rpS(tot),1)+'</div>'+
+    TB(["Kode Otomatis","Uraian Pekerjaan","Volume","Sat","Harga Satuan","Jumlah"],2,
+      L.map(r=>`<tr><td><b>${esc(r.c)}</b></td><td style="padding-left:${10+r.d*14}px">${r.hdr?`<b>${esc(r.x.n)}</b>`:esc(r.x.n)}</td><td class="r">${r.hdr?"":esc(r.x.q)}</td><td class="r">${r.hdr?"":esc(r.x.s||"")}</td><td class="r">${r.hdr?"":rp(+r.x.h||0)}</td><td class="r">${r.hdr?`<b>${rp(r.v)}</b>`:rp(r.v)}</td></tr>`).join("")+
+      `<tr><td colspan="5"><b>TOTAL RAP TERDETEKSI</b></td><td class="r"><b>${rp(tot)}</b></td></tr>`
+    );
+  $("rigo").disabled=!canEdit()||!RIPARSED.length;
+  $("riinfo").textContent="Siap dimasukkan ke RAP: "+itemCount+" item pekerjaan ("+divCount+" divisi).";
+}
+
+async function applyRapImp(){
+  if(!canEdit())return readOnlyAlert();
+  if(!RIPARSED.length)return;
+  const u=U.find(x=>x.id===RU);if(!u)return;
+  RT=RIPARSED.map(x=>({...x}));
+  RF=1;
+  RDIRTY=true;
+  REDIT=true;
+  $("dlgRapImp").close();
+  await saveRap();
+}
+
+async function downloadRapTemplate(){
+  const X=window.XLSX;if(!X)return toast("Pustaka Excel belum termuat.");
+  const aoa=[
+    ["RENCANA ANGGARAN BIAYA (RAB) / RAP PEKERJAAN","","","","",""],
+    ["D'BERINGIN HILLS NGALIYAN","","","","",""],
+    ["","","","","",""],
+    ["NO","ITEM PEKERJAAN","VOLUME","SAT","HARGA SATUAN (Rp)","JUMLAH HARGA (Rp)"],
+    ["1","Pekerjaan Struktur Bawah","","","",""],
+    ["a.","Pondasi Batu Belah","","","",""],
+    ["","- Galian Pondasi",27.72,"m3",85000,2356200],
+    ["","- Pas. Pondasi Batu Belah",12.67,"m3",685000,8678950],
+    ["2","Pekerjaan Struktur Atas","","","",""],
+    ["a.","Pekerjaan Kolom Praktis (K1)","","","",""],
+    ["","- Kolom 15x15, 4Ø10",66.5,"m1",98000,6517000]
+  ];
+  const ws=X.utils.aoa_to_sheet(aoa);
+  ws["!cols"]=[{wch:8},{wch:44},{wch:12},{wch:8},{wch:18},{wch:20}];
+  const wb=X.utils.book_new();
+  X.utils.book_append_sheet(wb,ws,"RAP");
+  const ab=X.write(wb,{bookType:"xlsx",type:"array"});
+  await saveBinaryFile("Template_Import_RAP_DBeringin.xlsx",ab);
+  toast("Template Excel RAP diunduh.");
+}
 
 async function saveMut(a){
   if(!canEdit())return readOnlyAlert();
@@ -1477,15 +1722,16 @@ function drawRap(){
   if(!u){box.innerHTML='<div class="empty">Pilih unit untuk menyusun RAP.</div>';return}
   if(!RT.length){
     if(isGuest()){box.innerHTML='<div class="empty">Belum ada data RAP untuk unit ini.</div>';return}
-    box.innerHTML=`<div class="card"><b>Mulai susun RAP unit ${esc(u.kode)}</b><div class="rds" style="margin:10px 0"><label class="rd"><input type="radio" name="rfl" value="1"${u.lantai==2?"":" checked"}> 1 lantai</label><label class="rd"><input type="radio" name="rfl" value="2"${u.lantai==2?" checked":""}> 2 lantai</label></div><div class="rds"><button class="btn p" id="rtNew" type="button">Buat dari template</button><button class="btn" id="rtEmpty" type="button">Mulai kosong</button></div></div>`;
+    box.innerHTML=`<div class="card"><b>Mulai susun RAP unit ${esc(u.kode)}</b><div class="rds" style="margin:10px 0"><label class="rd"><input type="radio" name="rfl" value="1"${u.lantai==2?"":" checked"}> 1 lantai</label><label class="rd"><input type="radio" name="rfl" value="2"${u.lantai==2?" checked":""}> 2 lantai</label></div><div class="rds"><button class="btn p" id="rtNew" type="button">Buat dari template</button><button class="btn" id="rtImp0" type="button">Import dari Excel</button><button class="btn" id="rtEmpty" type="button">Mulai kosong</button></div></div>`;
     const rfl=()=>+document.querySelector("input[name=rfl]:checked").value;
     $("rtNew").onclick=()=>{if(!canEdit())return readOnlyAlert();RF=rfl();RT=mkTree(RF);RDIRTY=true;REDIT=true;drawRap()};
+    $("rtImp0").onclick=()=>openRapImp();
     $("rtEmpty").onclick=()=>{if(!canEdit())return readOnlyAlert();RF=rfl();RT=[{i:nid(),pid:"",n:"Kategori baru",pos:"Lain-lain",q:"1",s:"Ls",h:0}];RDIRTY=true;REDIT=true;drawRap()};return}
   const {L}=flat(RT,RF),total=L.filter(r=>r.d===0).reduce((s,r)=>s+r.v,0);
   if(!REDIT||isGuest()){
-    box.innerHTML=`<div class="row" style="margin-bottom:10px"><div class="mut">Total RAP <b>${rp(total)}</b></div><div class="rds"><button class="btn s" id="rtPdf" type="button">Ekspor PDF RAP</button><button class="btn p s ro-hide" id="rtEdit" type="button">Edit RAP</button></div></div>`
+    box.innerHTML=`<div class="row" style="margin-bottom:10px;flex-wrap:wrap;gap:8px"><div class="mut">Total RAP <b>${rp(total)}</b></div><div class="rds"><button class="btn s ro-hide" id="rtImp" type="button">Import Excel</button><button class="btn s" id="rtPdf" type="button">Ekspor PDF RAP</button><button class="btn p s ro-hide" id="rtEdit" type="button">Edit RAP</button></div></div>`
       +TB(["Kode","Uraian pekerjaan","Volume","Satuan","Harga satuan","Jumlah"],2,L.map(r=>`<tr><td>${esc(r.c)}</td><td style="padding-left:${10+r.d*14}px">${r.hdr?`<b>${esc(r.x.n)}</b>`:esc(r.x.n)}</td><td class="r">${r.hdr?"":esc(r.x.q)}</td><td class="r">${r.hdr?"":esc(r.x.s||"")}</td><td class="r">${r.hdr?"":rp(+r.x.h||0)}</td><td class="r">${r.hdr?`<b>${rp(r.v)}</b>`:rp(r.v)}</td></tr>`).join("")+`<tr><td colspan="5"><b>TOTAL RAP</b></td><td class="r"><b>${rp(total)}</b></td></tr>`);
-    $("rtEdit").onclick=()=>{if(!canEdit())return readOnlyAlert();REDIT=true;drawRap()};$("rtPdf").onclick=()=>treePdf(u,RT,RF,1,false);return}
+    $("rtImp").onclick=()=>openRapImp();$("rtEdit").onclick=()=>{if(!canEdit())return readOnlyAlert();REDIT=true;drawRap()};$("rtPdf").onclick=()=>treePdf(u,RT,RF,1,false);return}
   box.innerHTML=`<div id="rtree" class="tw" style="padding:6px 10px">${L.map(rowT).join("")}</div><div class="sum" id="riS"></div><div class="row" style="margin-top:12px"><span class="mut" id="riD"></span><div class="rds"><button class="btn s" id="riX" type="button">Batal</button><button class="btn p ro-hide" id="riSave" type="button">Simpan RAP</button></div></div>`;
   const tr=$("rtree");
   tr.oninput=tr.onchange=e=>{if(!canEdit())return;const t=e.target,k=t.dataset&&t.dataset.k;if(!k)return;const x=RT.find(y=>y.i===t.closest(".rw").dataset.id);if(!x)return;x[k]=t.classList.contains("num")?num(t.value):t.value;updRap()};
@@ -1660,6 +1906,7 @@ $("impBtn").onclick=openI;$("ifile").onchange=impFile;$("ipaste").oninput=()=>{I
 $("icheck").onclick=impCheck;$("igo").onclick=impGo;$("itpl").onclick=()=>{};
 $("csave").onclick=saveC;$("cdel").onclick=delC;
 $("ru").onchange=()=>{RU=$("ru").value;REDIT=false;loadRap();drawRap();if(RV==="rab")drawRab()};
+$("rifile").onchange=onRapImpFile;$("risheet").onchange=checkRapImp;$("richeck").onclick=checkRapImp;$("rigo").onclick=applyRapImp;$("ritpl").onclick=downloadRapTemplate;
 $("hb").onchange=renderHpp;
 $("osave").onclick=saveO;
 $("ou").onchange=renderOp;
