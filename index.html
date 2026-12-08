@@ -1785,7 +1785,7 @@ async function pdfOut(tb,title,sub,fn,land,kop){
       lineColor:[210,205,198],
       lineWidth:0.5,
       fontSize:8.5,
-      cellPadding:5
+      cellPadding:{top:5,right:6,bottom:5,left:6}
     },
     headStyles:{
       fillColor:[255,145,11],
@@ -1803,7 +1803,25 @@ async function pdfOut(tb,title,sub,fn,land,kop){
       if(parts){
         data.cell.styles.halign="right";
         rpSpans.set(data.cell,parts);
-        data.cell.text=[parts.prefix+"   "+parts.num];
+        const fs=data.cell.styles.fontSize||8.5;
+        const st=data.cell.styles.fontStyle==="bold"?"bold":"normal";
+        const prevF=doc.getFont();
+        const prevS=doc.getFontSize();
+        doc.setFont("helvetica",st);
+        doc.setFontSize(fs);
+        const wPref=doc.getTextWidth(parts.prefix);
+        const wNum=doc.getTextWidth(parts.num);
+        doc.setFont(prevF.fontName,prevF.fontStyle);
+        doc.setFontSize(prevS);
+        const padL=data.cell.padding("left");
+        const padR=data.cell.padding("right");
+        const minGap=16;
+        const reqW=wPref+wNum+minGap+padL+padR;
+        if((data.cell.styles.minCellWidth||0)<reqW){
+          data.cell.styles.minCellWidth=reqW;
+        }
+        // Gunakan spasi non-breaking agar AutoTable tidak memotong baris di tengah angka
+        data.cell.text=[parts.prefix+"    "+parts.num];
       }
     },
     willDrawCell(data){
@@ -1819,13 +1837,18 @@ async function pdfOut(tb,title,sub,fn,land,kop){
       const c=data.cell;
       const prevFont=doc.getFont();
       const prevSize=doc.getFontSize();
+      const fs=c.styles.fontSize||8.5;
       const isBold=c.styles.fontStyle==="bold";
       doc.setFont("helvetica",isBold?"bold":"normal");
-      doc.setFontSize(c.styles.fontSize||8.5);
+      doc.setFontSize(fs);
       doc.setTextColor(0,0,0);
-      const midY=c.y+c.height/2+(c.styles.fontSize||8.5)*0.32;
-      doc.text(parts.prefix,c.x+c.padding("left"),midY,{align:"left"});
-      doc.text(parts.num,c.x+c.width-c.padding("right"),midY,{align:"right"});
+      const midY=c.y+c.height/2+fs*0.32;
+      const leftX=c.x+c.padding("left");
+      const rightX=c.x+c.width-c.padding("right");
+      const wPref=doc.getTextWidth(parts.prefix);
+      const availForNum=Math.max(10,rightX-(leftX+wPref+8));
+      doc.text(parts.prefix,leftX,midY,{align:"left"});
+      doc.text(parts.num,rightX,midY,{align:"right",maxWidth:availForNum});
       doc.setFont(prevFont.fontName,prevFont.fontStyle);
       doc.setFontSize(prevSize);
     }
