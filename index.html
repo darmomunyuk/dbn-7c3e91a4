@@ -1803,12 +1803,15 @@ async function pdfOut(tb,title,sub,fn,land,kop){
       if(parts){
         data.cell.styles.halign="right";
         rpSpans.set(data.cell,parts);
-        data.cell.text=[""];
+        data.cell.text=[parts.prefix+"   "+parts.num];
       }
     },
     willDrawCell(data){
       data.cell.styles.textColor=[0,0,0];
       if(data.section==="head")data.cell.styles.fillColor=[255,145,11];
+      if(rpSpans.has(data.cell)){
+        data.cell.text=[""];
+      }
     },
     didDrawCell(data){
       const parts=rpSpans.get(data.cell);
