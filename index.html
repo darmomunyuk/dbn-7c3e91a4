@@ -1330,23 +1330,48 @@ function parseRapSheet(rows){
     const jml=pamt(g(row,"jml"));
     const hasVal=vol>0||hrg>0||jml>0;
 
+    // Intip baris non-kosong berikutnya untuk mendeteksi apakah baris ini diikuti item berawalan dash (-)
+    let nextNm="";
+    for(let k=r+1;k<rows.length;k++){
+      const nr=rows[k]||[];
+      if(!nr.some(c=>String(c==null?"":c).trim()!==""))continue;
+      const nRaw=col.nm>=0&&col.nm<nr.length?String(nr[col.nm]??"").trim():"";
+      if(nRaw&&!/^(sub total|subtotal|total rab|total rap|total anggaran)/i.test(hk(nRaw))){
+        nextNm=nRaw;
+        break;
+      }
+    }
+    const nextHasDash=/^[-–•]\s*/.test(nextNm);
+
     // Deteksi level hierarki dari kolom NO atau awalan teks ITEM PEKERJAAN
+    const dotParts=rawNo.replace(/\.$/,"").split(".").map(s=>s.trim()).filter(Boolean);
     const isRoman=/^[IVXLCDM]+\.?$/i.test(rawNo);
     const isTopNum=/^\d+\.?$/.test(rawNo);
     const isAlpha=/^[a-zA-Z]\.?$/.test(rawNo);
-    const isDotCode=/^\d+(\.\d+)+$/.test(rawNo);
+    const isDotCode=/^\d+(\.\d+)+\.?$/.test(rawNo);
     const hasDash=/^[-–•]\s*/.test(rawNm);
     const cleanNm=rawNm.replace(/^[-–•]\s*/,"").trim();
 
     if((isTopNum||isRoman)&&!hasVal){
-      // Level 0: Divisi Utama (contoh: 1 | Pekerjaan Struktur Bawah)
+      // Level 0: Divisi Utama (contoh: 6 | Pekerjaan Mekanikal, Elektrikal dan Plumbing)
       const id=nid();
       const pos=matchRapPos(cleanNm);
       curDiv={i:id,pid:"",n:cleanNm,pos};
       curSub=null;
       out.push(curDiv);
-    }else if(isAlpha||(isDotCode&&rawNo.split(".").length===2&&!hasVal)){
-      // Level 1: Sub-divisi (contoh: a. | Pondasi Batu Belah)
+    }else if(isDotCode&&dotParts.length===2&&!hasVal){
+      // Level 1: Sub-divisi dengan kode x.y (contoh: 6.1 | Pekerjaan Instalasi MEP)
+      if(!curDiv){
+        const topNum=dotParts[0];
+        const did=nid();
+        const pos=matchRapPos(cleanNm);
+        curDiv={i:did,pid:"",n:pos+" ("+topNum+")",pos};
+        out.push(curDiv);
+      }
+      curSub={i:nid(),pid:curDiv.i,n:cleanNm};
+      out.push(curSub);
+    }else if(isAlpha||(isDotCode&&dotParts.length===2&&hasVal&&!nextHasDash)){
+      // Level 1: Sub-divisi huruf (a., b.) atau item x.y bernilai tunggal
       if(!curDiv){
         const did=nid();
         curDiv={i:did,pid:"",n:matchRapPos(cleanNm),pos:matchRapPos(cleanNm)};
@@ -1354,7 +1379,6 @@ function parseRapSheet(rows){
       }
       const sid=nid();
       if(hasVal){
-        // Sub-divisi langsung memiliki volume & harga (contoh: 4.a Plafond Gypsum 40.5 m2 Rp 122.000)
         curSub=null;
         const unitHrg=hrg||(vol>0?Math.round(jml/vol):jml);
         out.push({i:sid,pid:curDiv.i,n:cleanNm,q:String(Math.round((vol||1)*100)/100),s:sat,h:unitHrg});
@@ -1362,9 +1386,27 @@ function parseRapSheet(rows){
         curSub={i:sid,pid:curDiv.i,n:cleanNm};
         out.push(curSub);
       }
+    }else if(isDotCode&&dotParts.length>=3){
+      // Level 2+: Item pekerjaan detail dengan kode x.y.z (contoh: 6.1.1 | Instalasi titik listrik)
+      if(!curDiv){
+        const did=nid();
+        curDiv={i:did,pid:"",n:matchRapPos(cleanNm),pos:matchRapPos(cleanNm)};
+        out.push(curDiv);
+      }
+      if(!curSub){
+        curSub={i:nid(),pid:curDiv.i,n:"Sub Pekerjaan "+dotParts[0]+"."+dotParts[1]};
+        out.push(curSub);
+      }
+      const qVal=Math.round((vol>0?vol:1)*100)/100;
+      const unitHrg=hrg||(qVal>0?Math.round(jml/qVal):jml);
+      out.push({i:nid(),pid:curSub.i,n:cleanNm,q:String(qVal),s:sat,h:unitHrg});
+    }else if(!hasDash&&!hasVal&&curDiv){
+      // Baris teks tanpa nilai di dalam divisi (misal sub-header tanpa kode)
+      curSub={i:nid(),pid:curDiv.i,n:cleanNm};
+      out.push(curSub);
     }else if(hasVal||hasDash||!rawNo){
-      // Level 2 (atau anak langsung dari curSub / curDiv): Item pekerjaan detail
-      if(!hasVal&&!hasDash)continue; // baris catatan kosong tanpa nilai
+      // Level 2: Item pekerjaan detail di bawah sub-divisi (atau divisi) aktif
+      if(!hasVal&&!hasDash)continue;
       if(!curDiv){
         const did=nid();
         const pos=matchRapPos(cleanNm);
