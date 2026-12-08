@@ -1926,6 +1926,19 @@ function opPdf(o,u){
   body.push(["","TOTAL",rp(T.v),fx(T.pv)+"%",fx(o.pr)+"%",fx(o.pr-T.pv)+"%",rp(o.tot)]);
   pdfOut({head:[["Kode","Uraian Pekerjaan","RAP","Sebelumnya","Saat Ini","Selisih","Nilai"]],body},"Opname ke-"+o.no,"Dicetak "+fd(today()),"Opname_"+u.kode+"_"+o.no+".pdf",true,[["Unit",u.kode],["Tanggal",fd(o.d)],["Nilai Opname",rp(o.tot)]])}
 
+async function resetRap(){
+  if(!canEdit())return readOnlyAlert();
+  const u=U.find(x=>x.id===RU);if(!u)return;
+  if(OPU(u.id).length)return toast("RAP unit "+u.kode+" tidak bisa direset karena sudah memiliki data opname.");
+  const rap={};RAPC.forEach(c=>rap[c]=0);
+  const nu={...strip(u),rt:[],rf:1,rap};delete nu.ri;
+  try{
+    await db.collection("units").doc(u.id).set(nu);
+    RT=[];RF=1;RDIRTY=false;REDIT=false;
+    drawRap();
+    toast("Data RAP unit "+u.kode+" berhasil dihapus / direset.");
+  }catch(e){toast("Gagal mereset RAP.")}
+}
 function drawRap(){
   const u=U.find(x=>x.id===RU),box=$("rapv");
   if(!u){box.innerHTML='<div class="empty">Pilih unit untuk menyusun RAP.</div>';return}
@@ -1938,16 +1951,16 @@ function drawRap(){
     $("rtEmpty").onclick=()=>{if(!canEdit())return readOnlyAlert();RF=rfl();RT=[{i:nid(),pid:"",n:"Kategori baru",pos:"Lain-lain",q:"1",s:"Ls",h:0}];RDIRTY=true;REDIT=true;drawRap()};return}
   const {L}=flat(RT,RF),total=L.filter(r=>r.d===0).reduce((s,r)=>s+r.v,0);
   if(!REDIT||isGuest()){
-    box.innerHTML=`<div class="row" style="margin-bottom:10px;flex-wrap:wrap;gap:8px"><div class="mut">Total RAP <b>${rp(total)}</b></div><div class="rds"><button class="btn s ro-hide" id="rtImp" type="button">Import Excel</button><button class="btn s" id="rtPdf" type="button">Ekspor PDF RAP</button><button class="btn p s ro-hide" id="rtEdit" type="button">Edit RAP</button></div></div>`
+    box.innerHTML=`<div class="row" style="margin-bottom:10px;flex-wrap:wrap;gap:8px"><div class="mut">Total RAP <b>${rp(total)}</b></div><div class="rds"><button class="btn s d ro-hide" id="rtReset" type="button">Hapus / Reset RAP</button><button class="btn s ro-hide" id="rtImp" type="button">Import Excel</button><button class="btn s" id="rtPdf" type="button">Ekspor PDF RAP</button><button class="btn p s ro-hide" id="rtEdit" type="button">Edit RAP</button></div></div>`
       +TB(["Kode","Uraian pekerjaan","Volume","Satuan","Harga satuan","Jumlah"],2,L.map(r=>`<tr><td>${esc(r.c)}</td><td style="padding-left:${10+r.d*14}px">${r.hdr?`<b>${esc(r.x.n)}</b>`:esc(r.x.n)}</td><td class="r">${r.hdr?"":esc(fmtVol(r.x.q))}</td><td class="r">${r.hdr?"":esc(r.x.s||"")}</td><td class="r">${r.hdr?"":rp(+r.x.h||0)}</td><td class="r">${r.hdr?`<b>${rp(r.v)}</b>`:rp(r.v)}</td></tr>`).join("")+`<tr><td colspan="5"><b>TOTAL RAP</b></td><td class="r"><b>${rp(total)}</b></td></tr>`);
-    $("rtImp").onclick=()=>openRapImp();$("rtEdit").onclick=()=>{if(!canEdit())return readOnlyAlert();REDIT=true;drawRap()};$("rtPdf").onclick=()=>treePdf(u,RT,RF,1,false);return}
-  box.innerHTML=`<div id="rtree" class="tw" style="padding:6px 10px">${L.map(rowT).join("")}</div><div class="sum" id="riS"></div><div class="row" style="margin-top:12px"><span class="mut" id="riD"></span><div class="rds"><button class="btn s" id="riX" type="button">Batal</button><button class="btn p ro-hide" id="riSave" type="button">Simpan RAP</button></div></div>`;
+    $("rtReset").onclick=function(){sure(this,resetRap,"Yakin hapus RAP?")};$("rtImp").onclick=()=>openRapImp();$("rtEdit").onclick=()=>{if(!canEdit())return readOnlyAlert();REDIT=true;drawRap()};$("rtPdf").onclick=()=>treePdf(u,RT,RF,1,false);return}
+  box.innerHTML=`<div id="rtree" class="tw" style="padding:6px 10px">${L.map(rowT).join("")}</div><div class="sum" id="riS"></div><div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px"><span class="mut" id="riD"></span><div class="rds"><button class="btn s d ro-hide" id="riReset" type="button">Hapus / Reset RAP</button><button class="btn s" id="riX" type="button">Batal</button><button class="btn p ro-hide" id="riSave" type="button">Simpan RAP</button></div></div>`;
   const tr=$("rtree");
   tr.oninput=tr.onchange=e=>{if(!canEdit())return;const t=e.target,k=t.dataset&&t.dataset.k;if(!k)return;const x=RT.find(y=>y.i===t.closest(".rw").dataset.id);if(!x)return;x[k]=t.classList.contains("num")?num(t.value):t.value;updRap()};
   tr.onclick=e=>{if(!canEdit())return;const b=e.target.closest("button");if(!b)return;
     if(b.dataset.a){const p=RT.find(y=>y.i===b.dataset.a),n={i:nid(),pid:p.i,n:"Pekerjaan baru",q:"1",s:"Ls",h:0};RT.push(n);RDIRTY=true;drawRap()}
     else if(b.dataset.x)sure(b,()=>{delRap(b.dataset.x);RDIRTY=true;drawRap()},"Hapus?")};
-  $("riSave").onclick=saveRap;$("riX").onclick=()=>{loadRap();REDIT=false;drawRap()};sumRap()}
+  $("riReset").onclick=function(){sure(this,resetRap,"Yakin hapus RAP?")};$("riSave").onclick=saveRap;$("riX").onclick=()=>{loadRap();REDIT=false;drawRap()};sumRap()}
 
 /* ---------- DASHBOARD & GRAFIK ---------- */
 const MON3=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
