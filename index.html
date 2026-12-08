@@ -1175,6 +1175,7 @@ async function impFile(){
 /* ---------- OPNAME & RAB/RAP ---------- */
 let RT=[],RF=1,RU="",RV="rap",RDIRTY=false,OP=[],curO=null,OVID=null;
 const fx=n=>String(Math.round((+n||0)*100)/100).replace(".",",");
+const fmtVol=q=>fx(lvq({q}));
 let NC=0;const nid=()=>"r"+Date.now().toString(36)+(NC++).toString(36)+Math.random().toString(36).slice(2,4);
 const OPU=id=>OP.filter(o=>o.unit===id).sort((a,b)=>a.no-b.no);
 const lastOp=id=>{const L=OPU(id);return L[L.length-1]};
@@ -1219,7 +1220,7 @@ function fillRu(){const s=$("ru").value||RU;$("ru").innerHTML='<option value="">
 function loadRap(){const u=U.find(x=>x.id===RU);if(u){const t=treeOf(u);RT=t.rt.map(x=>({...x}));RF=t.rf}else{RT=[];RF=1}RDIRTY=false}
 function showR(v){RV=v;document.querySelectorAll("#rsubs .tab").forEach(b=>b.classList.toggle("on",b.dataset.r===v));$("rapv").classList.toggle("hide",v!=="rap");$("rabv").classList.toggle("hide",v!=="rab");if(v==="rab")drawRab()}
 const rowT=r=>{const x=r.x,i=x.i,so=SAT.includes(x.s)?SAT:[...SAT,x.s||"Ls"];
-  return `<div class="rw d${Math.min(r.d,4)}${r.hdr?" hd":""}" data-id="${i}"><span class="cd">${esc(r.c)}${RF===2&&r.d===0?".":""}</span><input class="nm" data-k="n" value="${esc(x.n)}">${r.hdr?"":`<input class="vq" data-k="q" inputmode="decimal" value="${esc(x.q)}"><select class="vs" data-k="s">${so.map(s=>`<option${s===x.s?" selected":""}>${esc(s)}</option>`).join("")}</select><input class="vh num" data-k="h" inputmode="numeric" placeholder="Harga satuan" value="${x.h?fmt(x.h):""}">`}<span class="jm" data-v="${i}">${rp(r.v)}</span><span class="ac ro-hide"><button class="btn s" data-a="${i}" type="button">+</button><button class="btn s d" data-x="${i}" type="button">×</button></span></div>`};
+  return `<div class="rw d${Math.min(r.d,4)}${r.hdr?" hd":""}" data-id="${i}"><span class="cd">${esc(r.c)}${RF===2&&r.d===0?".":""}</span><input class="nm" data-k="n" value="${esc(x.n)}">${r.hdr?"":`<input class="vq" data-k="q" inputmode="decimal" value="${esc(fmtVol(x.q))}"><select class="vs" data-k="s">${so.map(s=>`<option${s===x.s?" selected":""}>${esc(s)}</option>`).join("")}</select><input class="vh num" data-k="h" inputmode="numeric" placeholder="Harga satuan" value="${x.h?fmt(x.h):""}">`}<span class="jm" data-v="${i}">${rp(r.v)}</span><span class="ac ro-hide"><button class="btn s" data-a="${i}" type="button">+</button><button class="btn s d" data-x="${i}" type="button">×</button></span></div>`};
 function sumRap(){
   const {L}=flat(RT,RF);L.forEach(r=>{const e=document.querySelector(`[data-v="${r.x.i}"]`);if(e)e.textContent=rp(r.v)});
   const by={};L.filter(r=>!r.hdr).forEach(r=>by[r.ps]=(by[r.ps]||0)+r.v);
@@ -1238,7 +1239,7 @@ function treePdf(u,rt,rf,f,rab){
   const lv=x=>Math.round(lvq(x)*Math.round((+x.h||0)*f)),{L}=flat(rt,rf,lv),body=[];let tot=0;
   L.forEach(r=>{if(rab&&r.v<=0)return;const x=r.x;if(r.d===0)tot+=r.v;
     if(r.hdr)body.push([{content:r.c,styles:{fontStyle:"bold"}},{content:x.n,styles:{fontStyle:"bold"}},"","","",{content:rp(r.v),styles:{fontStyle:"bold",halign:"right"}}]);
-    else body.push([r.c,x.n,String(x.q||""),x.s||"",rp(Math.round((+x.h||0)*f)),rp(r.v)])});
+    else body.push([r.c,x.n,fmtVol(x.q),x.s||"",rp(Math.round((+x.h||0)*f)),rp(r.v)])});
   body.push(["",{content:rab?"TOTAL RAB":"TOTAL RAP",styles:{fontStyle:"bold"}},"","","",{content:rp(tot),styles:{fontStyle:"bold",halign:"right"}}]);
   pdfOut({head:[["Kode","Uraian Pekerjaan","Volume","Satuan","Harga Satuan","Jumlah"]],body},rab?"RAB":"RAP","Dicetak "+fd(today()),(rab?"RAB_":"RAP_")+u.kode+".pdf",false,rab?kopU(u):kopRap(u))}
 function drawRab(){
@@ -1246,7 +1247,7 @@ function drawRab(){
   if(!u){box.innerHTML='<div class="empty">Pilih unit untuk membuat RAB.</div>';return}
   const {rt,rf}=treeOf(u);if(!rt.length){box.innerHTML='<div class="empty">Susun dan simpan RAP unit ini dulu.</div>';return}
   const mk=u.mk==null?15:+u.mk,f=1+mk/100,lv=x=>Math.round(lvq(x)*Math.round((+x.h||0)*f)),{L}=flat(rt,rf,lv),r0=flat(rt,rf).L.filter(r=>r.d===0).reduce((s,r)=>s+r.v,0),tr=L.filter(r=>r.d===0).reduce((s,r)=>s+r.v,0);
-  const rows=L.filter(r=>r.v>0).map(r=>`<tr><td>${esc(r.c)}</td><td style="padding-left:${10+r.d*14}px">${r.hdr?`<b>${esc(r.x.n)}</b>`:esc(r.x.n)}</td><td class="r">${r.hdr?"":esc(r.x.q)}</td><td class="r">${r.hdr?"":esc(r.x.s||"")}</td><td class="r">${r.hdr?"":rp(Math.round((+r.x.h||0)*f))}</td><td class="r">${r.hdr?`<b>${rp(r.v)}</b>`:rp(r.v)}</td></tr>`).join("")+`<tr><td colspan="5"><b>TOTAL RAB</b></td><td class="r"><b>${rp(tr)}</b></td></tr>`;
+  const rows=L.filter(r=>r.v>0).map(r=>`<tr><td>${esc(r.c)}</td><td style="padding-left:${10+r.d*14}px">${r.hdr?`<b>${esc(r.x.n)}</b>`:esc(r.x.n)}</td><td class="r">${r.hdr?"":esc(fmtVol(r.x.q))}</td><td class="r">${r.hdr?"":esc(r.x.s||"")}</td><td class="r">${r.hdr?"":rp(Math.round((+r.x.h||0)*f))}</td><td class="r">${r.hdr?`<b>${rp(r.v)}</b>`:rp(r.v)}</td></tr>`).join("")+`<tr><td colspan="5"><b>TOTAL RAB</b></td><td class="r"><b>${rp(tr)}</b></td></tr>`;
   box.innerHTML=`<div class="tools"><div style="flex:1;min-width:170px"><label>Markup overhead dan keuntungan (%)</label><input id="mk" type="number" min="0" max="100" step="0.5" value="${mk}"${isGuest()?" disabled":""}></div><button class="btn p" id="rabPdf" type="button" style="align-self:flex-end">Ekspor PDF RAB</button></div>
   <div class="grid">${KP("Total RAP",rpS(r0))+KP("Total RAB",rpS(tr),1)+KP("Selisih",rpS(tr-r0))}</div>
   <div>${TB(["Kode","Uraian pekerjaan","Volume","Satuan","Harga satuan","Jumlah"],2,rows)}</div>`;
@@ -1356,7 +1357,7 @@ function parseRapSheet(rows){
         // Sub-divisi langsung memiliki volume & harga (contoh: 4.a Plafond Gypsum 40.5 m2 Rp 122.000)
         curSub=null;
         const unitHrg=hrg||(vol>0?Math.round(jml/vol):jml);
-        out.push({i:sid,pid:curDiv.i,n:cleanNm,q:String(vol||1),s:sat,h:unitHrg});
+        out.push({i:sid,pid:curDiv.i,n:cleanNm,q:String(Math.round((vol||1)*100)/100),s:sat,h:unitHrg});
       }else{
         curSub={i:sid,pid:curDiv.i,n:cleanNm};
         out.push(curSub);
@@ -1371,7 +1372,7 @@ function parseRapSheet(rows){
         out.push(curDiv);
       }
       const parentId=curSub?curSub.i:curDiv.i;
-      const qVal=vol>0?vol:1;
+      const qVal=Math.round((vol>0?vol:1)*100)/100;
       const unitHrg=hrg||(qVal>0?Math.round(jml/qVal):jml);
       out.push({i:nid(),pid:parentId,n:cleanNm,q:String(qVal),s:sat,h:unitHrg});
     }
@@ -1440,7 +1441,7 @@ function checkRapImp(){
 
   $("riprev").innerHTML='<div class="grid">'+KP("Divisi",divCount)+KP("Item Pekerjaan",itemCount)+KP("Total RAP",rpS(tot),1)+'</div>'+
     TB(["Kode Otomatis","Uraian Pekerjaan","Volume","Sat","Harga Satuan","Jumlah"],2,
-      L.map(r=>`<tr><td><b>${esc(r.c)}</b></td><td style="padding-left:${10+r.d*14}px">${r.hdr?`<b>${esc(r.x.n)}</b>`:esc(r.x.n)}</td><td class="r">${r.hdr?"":esc(r.x.q)}</td><td class="r">${r.hdr?"":esc(r.x.s||"")}</td><td class="r">${r.hdr?"":rp(+r.x.h||0)}</td><td class="r">${r.hdr?`<b>${rp(r.v)}</b>`:rp(r.v)}</td></tr>`).join("")+
+      L.map(r=>`<tr><td><b>${esc(r.c)}</b></td><td style="padding-left:${10+r.d*14}px">${r.hdr?`<b>${esc(r.x.n)}</b>`:esc(r.x.n)}</td><td class="r">${r.hdr?"":esc(fmtVol(r.x.q))}</td><td class="r">${r.hdr?"":esc(r.x.s||"")}</td><td class="r">${r.hdr?"":rp(+r.x.h||0)}</td><td class="r">${r.hdr?`<b>${rp(r.v)}</b>`:rp(r.v)}</td></tr>`).join("")+
       `<tr><td colspan="5"><b>TOTAL RAP TERDETEKSI</b></td><td class="r"><b>${rp(tot)}</b></td></tr>`
     );
   $("rigo").disabled=!canEdit()||!RIPARSED.length;
@@ -1730,7 +1731,7 @@ function drawRap(){
   const {L}=flat(RT,RF),total=L.filter(r=>r.d===0).reduce((s,r)=>s+r.v,0);
   if(!REDIT||isGuest()){
     box.innerHTML=`<div class="row" style="margin-bottom:10px;flex-wrap:wrap;gap:8px"><div class="mut">Total RAP <b>${rp(total)}</b></div><div class="rds"><button class="btn s ro-hide" id="rtImp" type="button">Import Excel</button><button class="btn s" id="rtPdf" type="button">Ekspor PDF RAP</button><button class="btn p s ro-hide" id="rtEdit" type="button">Edit RAP</button></div></div>`
-      +TB(["Kode","Uraian pekerjaan","Volume","Satuan","Harga satuan","Jumlah"],2,L.map(r=>`<tr><td>${esc(r.c)}</td><td style="padding-left:${10+r.d*14}px">${r.hdr?`<b>${esc(r.x.n)}</b>`:esc(r.x.n)}</td><td class="r">${r.hdr?"":esc(r.x.q)}</td><td class="r">${r.hdr?"":esc(r.x.s||"")}</td><td class="r">${r.hdr?"":rp(+r.x.h||0)}</td><td class="r">${r.hdr?`<b>${rp(r.v)}</b>`:rp(r.v)}</td></tr>`).join("")+`<tr><td colspan="5"><b>TOTAL RAP</b></td><td class="r"><b>${rp(total)}</b></td></tr>`);
+      +TB(["Kode","Uraian pekerjaan","Volume","Satuan","Harga satuan","Jumlah"],2,L.map(r=>`<tr><td>${esc(r.c)}</td><td style="padding-left:${10+r.d*14}px">${r.hdr?`<b>${esc(r.x.n)}</b>`:esc(r.x.n)}</td><td class="r">${r.hdr?"":esc(fmtVol(r.x.q))}</td><td class="r">${r.hdr?"":esc(r.x.s||"")}</td><td class="r">${r.hdr?"":rp(+r.x.h||0)}</td><td class="r">${r.hdr?`<b>${rp(r.v)}</b>`:rp(r.v)}</td></tr>`).join("")+`<tr><td colspan="5"><b>TOTAL RAP</b></td><td class="r"><b>${rp(total)}</b></td></tr>`);
     $("rtImp").onclick=()=>openRapImp();$("rtEdit").onclick=()=>{if(!canEdit())return readOnlyAlert();REDIT=true;drawRap()};$("rtPdf").onclick=()=>treePdf(u,RT,RF,1,false);return}
   box.innerHTML=`<div id="rtree" class="tw" style="padding:6px 10px">${L.map(rowT).join("")}</div><div class="sum" id="riS"></div><div class="row" style="margin-top:12px"><span class="mut" id="riD"></span><div class="rds"><button class="btn s" id="riX" type="button">Batal</button><button class="btn p ro-hide" id="riSave" type="button">Simpan RAP</button></div></div>`;
   const tr=$("rtree");
