@@ -231,7 +231,6 @@ h1,h2,h3,th,.brand b,.ct,.ph,.tab,dialog>.row>b,dialog>b{font-family:Poppins,sys
   </section>
   <section id="hpp" class="hide"><div class="tools"><select id="hb"><option value="">Semua blok</option></select></div><div class="grid" id="hk"></div><div class="list" id="hlist"></div></section>
 
-  <!-- TAB KHUSUS AKSES PENGGUNA (HANYA PEMILIK UTAMA) -->
   <section id="akses" class="hide ro-hide">
     <div class="ph" style="margin-bottom:4px">Akses Pengguna</div>
     <div class="mut" style="margin-bottom:16px">Hanya email Google di bawah ini yang dapat login ke aplikasi. Tab ini hanya muncul dan dapat diubah oleh pemilik utama.</div>
@@ -480,7 +479,7 @@ async function syncFromSupabase(){
   (data || []).forEach(row => {
     const col = row.collection_name;
     if(!storeCache[col]) storeCache[col] = [];
-    storeCache[col].push({ id: row.doc_id, ...(row.data || {}) });
+    storeCache[col].push({ id: String(row.doc_id), ...(row.data || {}) });
   });
   Object.keys(storeCache).forEach(emitCol);
 }
@@ -510,7 +509,7 @@ const db = {
               if(error) throw error;
             }
             const arr = storeCache[col];
-            const idx = arr.findIndex(x => x.id === String(id));
+            const idx = arr.findIndex(x => String(x.id) === String(id));
             const record = { id: String(id), ...clean };
             if(idx >= 0) arr[idx] = record; else arr.push(record);
             emitCol(col);
@@ -521,7 +520,7 @@ const db = {
               const { error } = await sbClient.from(TABLE_NAME).delete().eq("collection_name", col).eq("doc_id", String(id));
               if(error) throw error;
             }
-            storeCache[col] = storeCache[col].filter(x => x.id !== String(id));
+            storeCache[col] = storeCache[col].filter(x => String(x.id) !== String(id));
             emitCol(col);
           }
         };
@@ -776,7 +775,7 @@ function renderHpp(){
 function hsum(){const r=RAPC.reduce((s,c,i)=>s+num($("r"+i).value),0),o=["ht","hi","hf","hl"].reduce((s,i)=>s+num($(i).value),0),hj=+curH.harga||0;
   $("hsum").textContent="RAP "+rp(r)+" · Total HPP "+rp(r+o)+(hj?" · Margin "+rp(hj-r-o):"")}
 function openH(id){
-  curH=U.find(u=>u.id===id);const u=curH,h=u.hpp||{},r=u.rap||{};$("htl").textContent="HPP dan RAP · "+u.kode;
+  curH=U.find(u=>String(u.id)===String(id));const u=curH,h=u.hpp||{},r=u.rap||{};$("htl").textContent="HPP dan RAP · "+u.kode;
   [["ht","t"],["hi","i"],["hf","f"],["hl","l"]].forEach(([i,k])=>{$(i).value=h[k]?fmt(h[k]):"";$(i).oninput=hsum});
   $("rapf").innerHTML=RAPC.map((c,i)=>`<div><label>${esc(c)}</label><input class="num" id="r${i}" inputmode="numeric" value="${r[c]?fmt(r[c]):""}"></div>`).join("");
   RAPC.forEach((c,i)=>$("r"+i).oninput=hsum);const lk=treeOf(u).rt.length>0||isGuest();RAPC.forEach((c,i)=>$("r"+i).disabled=lk);$("hnote").textContent=lk&&!isGuest()?"RAP unit ini disusun per pekerjaan di tab RAB dan RAP, sehingga pos di atas terisi otomatis.":"";hsum();applyGuestLock();$("dlgH").showModal()}
@@ -792,18 +791,18 @@ async function saveH(){
 /* ---------- BIAYA BANGUN ---------- */
 function renderBb(){
   const s=$("bu").value;$("bu").innerHTML='<option value="">Ringkasan semua unit</option>'+U.map(u=>`<option value="${esc(u.id)}">${esc(u.kode)}${u.vendor?" · "+esc(u.vendor):""}</option>`).join("");
-  const id=U.some(u=>u.id===s)?s:"";$("bu").value=id;const box=$("bbc");
+  const id=U.some(u=>String(u.id)===String(s))?s:"";$("bu").value=id;const box=$("bbc");
   if(!id){box.className="list";
     box.innerHTML=U.length?U.map(u=>{const r=rapT(u),re=real(u),pc=r?re/r*100:0;return `<div class="card bbc" data-id="${esc(u.id)}"><div class="row"><h3>${esc(u.kode)}</h3><span class="mut">${esc(u.kj||"Kontrak belum ditentukan")}</span></div><div class="mut">${esc(u.vendor||"Vendor belum dipilih")}</div><div class="m"><div class="row"><span>Realisasi ${rpS(re)} dari RAP ${rpS(r)}</span><b>${r?Math.round(pc)+"%":"-"}</b></div><div class="bar${pc>100?" over":""}"><i style="width:${Math.min(100,pc)}%"></i></div></div></div>`}).join(""):'<div class="empty">Belum ada unit.</div>';
     box.querySelectorAll(".bbc").forEach(e=>e.onclick=()=>{$("bu").value=e.dataset.id;renderBb()});return}
-  box.className="";const u=U.find(x=>x.id===id),R=RE[id]||{t:0,c:{}},r=rapT(u),kn=+u.kn||0;
-  const kpd=TX.filter(t=>t.j==="Keluar"&&t.unit===id&&(t.k===KK[0]||t.k==="Upah Tukang")).reduce((a,t)=>a+ +t.a,0);
+  box.className="";const u=U.find(x=>String(x.id)===String(id)),R=RE[id]||{t:0,c:{}},r=rapT(u),kn=+u.kn||0;
+  const kpd=TX.filter(t=>t.j==="Keluar"&&String(t.unit)===String(id)&&(t.k===KK[0]||t.k==="Upah Tukang")).reduce((a,t)=>a+ +t.a,0);
   box.innerHTML=`<div class="card"><div class="row"><h3>${esc(u.kode)}</h3><div class="rds"><button class="btn s ro-hide" id="bbH" type="button">Ubah RAP</button><button class="btn p s ro-hide" id="bbE" type="button">+ Catat pengeluaran</button></div></div>
   <div class="mut">${esc(u.vendor||"Vendor belum dipilih")} · ${esc(u.kj||"Sistem kontrak belum ditentukan")}</div>
   <div class="grid" style="margin-top:12px">${KP("Nilai kontrak vendor",rpS(kn))+KP("Terbayar ke vendor",rpS(kpd))+KP("Sisa kontrak",rpS(Math.max(kn-kpd,0)))+KP("Total RAP",rpS(r))+KP("Realisasi",rpS(R.t),1)+KP("Sisa RAP",rpS(r-R.t))}</div></div>
   <h2>RAP dan realisasi per pos</h2>${TB(["Pos","RAP","Realisasi","Sisa"],1,RAPC.map(c=>{const a=+(u.rap||{})[c]||0,b=R.c[c]||0;return `<tr><td>${esc(c)}<div class="bar${a&&b>a?" over":""}" style="margin-top:5px;min-width:90px"><i style="width:${a?Math.min(100,b/a*100):0}%"></i></div></td><td class="r">${rp(a)}</td><td class="r">${rp(b)}</td><td class="r">${rp(a-b)}</td></tr>`}).join(""))}
   <h2>Pengeluaran unit ini</h2><div id="bbx"></div>`;
-  const ex=TX.filter(t=>t.j==="Keluar"&&t.unit===id);
+  const ex=TX.filter(t=>t.j==="Keluar"&&String(t.unit)===String(id));
   $("bbx").innerHTML=ex.length?ex.map(t=>`<div class="tx" data-t="${esc(t.id)}"><div><b>${esc(t.k)}</b>${t.rc?" · "+esc(t.rc):""}<div class="mut">${fd(t.d)} · ${esc(t.p||"-")}${t.ur?" · "+esc(t.ur):""}</div></div><b>${rp(t.a)}</b></div>`).join(""):'<div class="empty">Belum ada pengeluaran untuk unit ini.</div>';
   $("bbx").querySelectorAll("[data-t]").forEach(e=>e.onclick=()=>viewT(e.dataset.t));
   $("bbH").onclick=()=>openH(id);
@@ -842,13 +841,13 @@ function renderHut(){
   box.querySelectorAll("tr[data-m]").forEach(r=>r.onclick=()=>r.dataset.m?viewM(r.dataset.m):viewT(r.dataset.t))}
 function renderPia(){
   const L=U.filter(u=>u.status!=="Tersedia"),sv=$("pu").value;$("pu").innerHTML='<option value="">Ringkasan semua unit</option>'+L.map(u=>`<option value="${esc(u.id)}">${esc(u.kode)}${u.konsumen?" · "+esc(u.konsumen):""}</option>`).join("");
-  const id=L.some(u=>u.id===sv)?sv:"";$("pu").value=id;const box=$("piab"),nl=u=>(+u.harga||0)+adVal(u),rc=u=>paid(u)+adPaid(u);
+  const id=L.some(u=>String(u.id)===String(sv))?sv:"";$("pu").value=id;const box=$("piab"),nl=u=>(+u.harga||0)+adVal(u),rc=u=>paid(u)+adPaid(u);
   if(!id){let T=0;const rows=L.map(u=>{const sx=nl(u)-rc(u);T+=sx;return `<tr class="cl" data-p="${esc(u.id)}"><td>${esc(u.kode)}</td><td>${esc(u.konsumen||"-")}</td><td class="r">${rp(nl(u))}</td><td class="r">${rp(rc(u))}</td><td class="r"><b>${rp(sx)}</b></td></tr>`}).join("");
     box.innerHTML=L.length?TB(["Unit","Konsumen","Nilai penjualan","Diterima","Sisa piutang"],2,rows+`<tr><td colspan="4"><b>Total piutang</b></td><td class="r"><b>${rp(T)}</b></td></tr>`):'<div class="empty">Belum ada unit terjual atau booking.</div>';
     box.querySelectorAll("[data-p]").forEach(r=>r.onclick=()=>{$("pu").value=r.dataset.p;renderPia()});return}
-  const u=U.find(x=>x.id===id);let s2=+u.harga||0;const rows=[`<tr><td>-</td><td>Nilai penjualan unit</td><td class="r">${rp(s2)}</td><td></td><td class="r">${rp(s2)}</td></tr>`];
+  const u=U.find(x=>String(x.id)===String(id));let s2=+u.harga||0;const rows=[`<tr><td>-</td><td>Nilai penjualan unit</td><td class="r">${rp(s2)}</td><td></td><td class="r">${rp(s2)}</td></tr>`];
   if(adVal(u)){s2+=adVal(u);rows.push(`<tr><td>-</td><td>Pekerjaan tambahan</td><td class="r">${rp(adVal(u))}</td><td></td><td class="r">${rp(s2)}</td></tr>`)}
-  TX.filter(t=>t.j==="Masuk"&&t.unit===id).forEach(t=>{s2-=+t.a;rows.push(`<tr class="cl" data-t="${esc(t.id)}"><td>${fd(t.d)}</td><td>${esc(t.k)}${t.ur?" · "+esc(t.ur):""}</td><td></td><td class="r">${rp(t.a)}</td><td class="r">${rp(s2)}</td></tr>`)});
+  TX.filter(t=>t.j==="Masuk"&&String(t.unit)===String(id)).forEach(t=>{s2-=+t.a;rows.push(`<tr class="cl" data-t="${esc(t.id)}"><td>${fd(t.d)}</td><td>${esc(t.k)}${t.ur?" · "+esc(t.ur):""}</td><td></td><td class="r">${rp(t.a)}</td><td class="r">${rp(s2)}</td></tr>`)});
   box.innerHTML=TB(["Tanggal","Uraian","Piutang bertambah","Penerimaan","Saldo piutang"],2,rows.join(""));box.querySelectorAll("[data-t]").forEach(r=>r.onclick=()=>viewT(r.dataset.t))}
 function renderRec(m){
   const tx=TX.filter(t=>t.j==="Masuk"&&!isMut(t)&&String(t.d).startsWith(m)),tot=tx.reduce((a,t)=>a+ +t.a,0),by={};tx.forEach(t=>by[t.k]=(by[t.k]||0)+ +t.a);
@@ -866,7 +865,7 @@ const tjv=()=>rv("tj");
 function fillT(j){$("tk").innerHTML='<option value="">Pilih kategori</option>'+(j==="Masuk"?[...listMasuk(),MUTI]:[...listKeluar(),MUTO]).map(x=>`<option value="${esc(x)}">${esc(KODE[x]||"")} · ${esc(x)}</option>`).join("")}
 function togT(){const j=tjv(),m=j==="Mutasi";$("tk").parentElement.classList.toggle("hide",m);$("tunit").parentElement.classList.toggle("hide",m);$("tp").parentElement.classList.toggle("hide",m);$("takR").classList.toggle("hide",!m);$("takL").textContent=m?"Akun asal":"Akun kas / bank";$("trcR").classList.toggle("hide",m||!(j==="Keluar"&&KB.has($("tk").value)&&$("tunit").value));$("thutR").classList.toggle("hide",j!=="Keluar")}
 function openT(id,pre){
-  curT=id?TX.find(t=>t.id===id):null;const t=curT||{d:today(),j:"Masuk",ak:"BCA (Kantor)",...pre};
+  curT=id?TX.find(t=>String(t.id)===String(id)):null;const t=curT||{d:today(),j:"Masuk",ak:"BCA (Kantor)",...pre};
   $("ttl").textContent=curT?(isGuest()?"Detail transaksi":"Edit transaksi"):"Transaksi baru";radio("tj",t.j);fillT(t.j);
   $("tunit").innerHTML='<option value="">Tanpa unit</option>'+U.map(u=>`<option value="${esc(u.id)}">${esc(u.kode)}${u.konsumen?" · "+esc(u.konsumen):""}</option>`).join("");
   $("trc").innerHTML=RAPC.map(c=>`<option>${esc(c)}</option>`).join("");
@@ -877,7 +876,7 @@ function openT(id,pre){
   $("dlgT").querySelectorAll("input,select").forEach(e=>e.disabled=ro);
   if(kr)document.querySelectorAll("input[name=tj]").forEach(r=>r.disabled=true);
   $("korR").classList.toggle("hide",!kr);radio("kd","-");
-  if(kr){const o=TX.find(x=>x.id===t.kref);$("korT").textContent=o?"("+fd(o.d)+" · "+rp(o.a)+")":""}
+  if(kr){const o=TX.find(x=>String(x.id)===String(t.kref));$("korT").textContent=o?"("+fd(o.d)+" · "+rp(o.a)+")":""}
   $("tnote").textContent=isGuest()?"Mode tamu: data hanya dapat dilihat.":lock?"Periode "+monthName(curT.d.slice(0,7))+" sudah ditutup buku, jadi transaksi ini tidak bisa diubah atau dihapus. Gunakan jurnal koreksi.":"Ini transaksi mutasi berpasangan (asal dan tujuan). Untuk mengubahnya, hapus lalu buat mutasi baru. Penghapusan menghapus kedua sisi.";
   $("tnote").classList.toggle("hide",!ro);$("tsave").classList.toggle("hide",ro||!canEdit());$("tkor").classList.toggle("hide",!lock||!canEdit());
   if(lock||!canEdit())$("tdel").style.visibility="hidden";
@@ -890,7 +889,7 @@ async function saveT(){
   if(j==="Mutasi")return saveMut(a);
   if(!a)return toast("Isi jumlah transaksi.");if(!k)return toast("Pilih kategori.");
   if(j==="Masuk"&&KM.includes(k)&&!unit)return toast("Pilih unit untuk penerimaan dari konsumen atau bank KPR.");
-  let p=$("tp").value.trim();if(!p&&unit&&j==="Masuk"){const u=U.find(x=>x.id===unit);p=u&&u.konsumen||""}
+  let p=$("tp").value.trim();if(!p&&unit&&j==="Masuk"){const u=U.find(x=>String(x.id)===String(unit));p=u&&u.konsumen||""}
   if(j==="Keluar"&&$("thut").checked&&!p)return toast("Isi nama pihak untuk pembayaran hutang.");
   const d={d:dt,j,ak:$("tak").value,a,k,unit,rc:j==="Keluar"&&KB.has(k)&&unit?$("trc").value:"",p,hut:j==="Keluar"&&$("thut").checked,ur:$("tur").value.trim(),nb:$("tnb").value.trim(),ts:curT?curT.ts:Date.now(),by:ME?ME.email:""};
   if(KOR&&!$("tur").value.trim())return toast("Isi alasan koreksi pada uraian.");
@@ -904,7 +903,7 @@ async function saveT(){
   }catch(e){toast("Gagal menyimpan transaksi.")}
 }
 function openM(id,pre){
-  curM=id?MM.find(x=>x.id===id):null;const x=curM||{d:today(),...pre};
+  curM=id?MM.find(x=>String(x.id)===String(id)):null;const x=curM||{d:today(),...pre};
   $("munit").innerHTML='<option value="">Tanpa unit</option>'+U.map(u=>`<option value="${esc(u.id)}">${esc(u.kode)}</option>`).join("");
   $("pl").innerHTML=[...new Set([...M.vendor,...pihakH()])].map(v=>`<option value="${esc(v)}">`).join("");
   const lock=!!(curM&&isClosed(curM.d))||isGuest();
@@ -983,8 +982,8 @@ function rebuildM(){
   render();
 }
 function openV(id){
-  const u=U.find(x=>x.id===id);if(!u)return;VID=id;
-  const h=+u.harga||0,pd=paid(u),pp=h?Math.min(100,pd/h*100):0,sold=u.status!=="Tersedia",st=TLS[mt(u)],t=u.tl||{},ad=u.add||[],r=rapT(u),tx=TX.filter(x=>x.j==="Masuk"&&x.unit===id);
+  const u=U.find(x=>String(x.id)===String(id));if(!u)return;VID=u.id;
+  const h=+u.harga||0,pd=paid(u),pp=h?Math.min(100,pd/h*100):0,sold=u.status!=="Tersedia",st=TLS[mt(u)],t=u.tl||{},ad=u.add||[],r=rapT(u),tx=TX.filter(x=>x.j==="Masuk"&&String(x.unit)===String(u.id));
   const kv=(l,v,w)=>`<div${w?' class="w"':""}><label>${l}</label><div>${v||"-"}</div></div>`,sec=s=>`<div class="w sec"><div class="t">${s}</div></div>`;
   $("vtitle").innerHTML=`Unit ${esc(u.kode)} <span class="pill s-${esc(u.status)}" style="margin-left:6px">${esc(u.status)}</span>`;
   $("vbody").innerHTML=`<div class="f">${kv("Tipe",esc(u.tipe))+kv("Jumlah lantai",(u.lantai==2?2:1)+" lantai")+kv("Harga jual",rp(h))+kv("Target BAST",fd(u.bast))+kv("Luas bangunan",lbOf(u)?lbOf(u)+" m2":"")+kv("Luas tanah",ltOf(u)?ltOf(u)+" m2":"")}
@@ -995,13 +994,13 @@ function openV(id){
    +`<div class="w"><label>Progres pembangunan · ${esc(u.bst||"Belum Mulai")}: <b>${+u.pct||0}%</b></label><div class="bar"><i style="width:${+u.pct||0}%"></i></div></div>`+kv("Total RAP",r?rp(r):"")+kv("Realisasi biaya",rp(real(u)))}
   ${ad.length?sec("Pekerjaan tambahan")+`<div class="w">${ad.map(a=>`<div class="m"><div class="row"><span>${esc(a.n)} · ${rp(a.v)}</span><b>${+a.p||0}%</b></div><div class="bar ad"><i style="width:${+a.p||0}%"></i></div></div>`).join("")}</div>`:""}
   ${u.cat?sec("Catatan")+`<div class="w">${esc(u.cat)}</div>`:""}</div>`;
-  $("vEdit").onclick=()=>{$("dlgV").close();openU(id)};$("vDel").onclick=function(){sure(this,async()=>{if(await delUnit(u))$("dlgV").close()})};
-  const vp=$("vPay");if(vp)vp.onclick=()=>openT(null,{j:"Masuk",unit:id,k:mt(u)==="KPR"?"Uang Muka":"Cicilan"});
+  $("vEdit").onclick=()=>{$("dlgV").close();openU(u.id)};$("vDel").onclick=function(){sure(this,async()=>{if(await delUnit(u))$("dlgV").close()})};
+  const vp=$("vPay");if(vp)vp.onclick=()=>openT(null,{j:"Masuk",unit:u.id,k:mt(u)==="KPR"?"Uang Muka":"Cicilan"});
   applyGuestLock();
   if(!$("dlgV").open)$("dlgV").showModal()}
 function openU(id){
   if(isGuest()&&id) return openV(id);
-  cur=id?U.find(u=>u.id===id):null;const u=cur||{status:"Tersedia",metode:"KPR",kprst:"Belum Pengajuan",bst:"Belum Mulai",pct:0,lantai:1};
+  cur=id?U.find(u=>String(u.id)===String(id)):null;const u=cur||{status:"Tersedia",metode:"KPR",kprst:"Belum Pengajuan",bst:"Belum Mulai",pct:0,lantai:1};
   $("dtitle").textContent=cur?"Edit unit "+u.kode:"Unit baru";
   $("bl").value=cur?blokOf(u):"";$("nomor").value=cur?noOf(u):"";
   ["tipe","status","konsumen","bank","kprst","pct","bst","bast","cat","lb","lt","tmulai","tselesai"].forEach(i=>$(i).value=u[i]??"");if(!u.lb)$("lb").value=lbOf(u);if(!u.lt)$("lt").value=ltOf(u);
@@ -1016,10 +1015,10 @@ function openU(id){
 async function save(){
   if(!canEdit()) return readOnlyAlert();
   const blok=normBl($("bl").value),nomor=normNo($("nomor").value);if(!blok||!nomor)return toast("Isi blok dan nomor unit.");const kode=blok+"-"+nomor;
-  if(U.some(x=>x.kode.toUpperCase()===kode&&(!cur||x.id!==cur.id)))return toast("Unit "+kode+" sudah ada.");
+  if(U.some(x=>x.kode.toUpperCase()===kode&&(!cur||String(x.id)!==String(cur.id))))return toast("Unit "+kode+" sudah ada.");
   const d={...(cur?strip(cur):{}),kode,blok,no:nomor,tipe:$("tipe").value.trim(),lantai:+rv("lantai"),harga:num($("harga").value),status:$("status").value,konsumen:$("konsumen").value.trim(),marketing:mv("marketing"),sales:mv("sales"),metode:curMetode(),bank:$("bank").value,kprst:$("kprst").value,tl:TL,
     pct:+$("pct").value||0,bst:$("bst").value,bast:$("bast").value,tmulai:$("tmulai").value,tselesai:$("tselesai").value,lb:$("lb").value.trim(),lt:$("lt").value.trim(),vendor:mv("vendor"),kj:rv("kj"),kn:num($("kn").value),add:AD.filter(a=>a.n||a.v).map(a=>({n:String(a.n||"").trim(),v:+a.v||0,p:+a.p||0})),cat:$("cat").value.trim(),upd:Date.now()};
-  let id=cur?cur.id:kode.replace(/[^A-Za-z0-9_-]/g,"_");if(!cur)while(U.some(x=>x.id===id))id+="_"+Math.random().toString(36).slice(2,4);
+  let id=cur?String(cur.id):kode.replace(/[^A-Za-z0-9_-]/g,"_");if(!cur)while(U.some(x=>String(x.id)===id))id+="_"+Math.random().toString(36).slice(2,4);
   for(const k of Object.keys(ML)){
     const val=mv(k);
     if(val&&!M[k].includes(val)){
@@ -1035,7 +1034,7 @@ async function save(){
   }catch(e){toast("Gagal menyimpan unit.")}
 }
 
-const UK=id=>{const u=U.find(x=>x.id===id);return u?u.kode:id};
+const UK=id=>{const u=U.find(x=>String(x.id)===String(id));return u?u.kode:id};
 const splitK=k=>{const m=String(k||"").match(/^([^-]+)-(.+)$/);return m?[m[1],m[2]]:[String(k||""),""]};
 const blokOf=u=>u.blok||splitK(u.kode)[0];
 const noOf=u=>u.no||splitK(u.kode)[1];
@@ -1043,7 +1042,7 @@ const blocks=()=>[...new Set(U.map(blokOf).filter(Boolean))].sort((a,b)=>a.local
 const normBl=s=>String(s||"").trim().toUpperCase().replace(/\s+/g,"");
 const normNo=s=>{s=String(s||"").trim().toUpperCase().replace(/\s+/g,"");return s.replace(/^\d+/,m=>m.padStart(2,"0"))};
 function fillBlocks(){const bs=blocks();[["fb","Semua blok"],["hb","Semua blok"],["dbl","Semua blok"]].forEach(([id,l])=>{const s=$(id).value;$(id).innerHTML=`<option value="">${l}</option>`+bs.map(b=>`<option>${esc(b)}</option>`).join("");$(id).value=bs.includes(s)?s:""});$("blk").innerHTML=bs.map(b=>`<option value="${esc(b)}">`).join("")}
-const refs=u=>({t:TX.filter(x=>x.unit===u.id).length,m:MM.filter(x=>x.unit===u.id).length,o:OP.filter(x=>x.unit===u.id).length});
+const refs=u=>({t:TX.filter(x=>String(x.unit)===String(u.id)).length,m:MM.filter(x=>String(x.unit)===String(u.id)).length,o:OP.filter(x=>String(x.unit)===String(u.id)).length});
 async function delUnit(u){
   if(!canEdit()) return readOnlyAlert();
   const r=refs(u);if(r.t||r.m||r.o){toast("Unit "+u.kode+" belum bisa dihapus karena sudah punya transaksi, tagihan, atau opname.");return false}
@@ -1056,7 +1055,7 @@ async function bulk(){
   if(!canEdit()) return readOnlyAlert();
   const blok=normBl($("bblok").value),n=parseInt($("bjum").value)||0;if(!blok||n<1||n>200)return toast("Isi blok dan jumlah unit (1 sampai 200).");
   const tipe=$("bt").value.trim(),harga=num($("bh").value);let c=0;
-  try{for(const no of bulkNos(n,$("bskip").checked)){const kode=blok+"-"+no;if(U.some(u=>u.kode.toUpperCase()===kode))continue;let id=kode;while(U.some(x=>x.id===id))id+="_"+Math.random().toString(36).slice(2,4);
+  try{for(const no of bulkNos(n,$("bskip").checked)){const kode=blok+"-"+no;if(U.some(u=>u.kode.toUpperCase()===kode))continue;let id=kode;while(U.some(x=>String(x.id)===id))id+="_"+Math.random().toString(36).slice(2,4);
       await db.collection("units").doc(id).set({kode,blok,no,tipe,lantai:1,harga,status:"Tersedia",pct:0,bst:"Belum Mulai",metode:"KPR",kprst:"Belum Pengajuan",tl:{},add:[],vendor:"",kj:"",kn:0,marketing:"",sales:"",bast:"",hpp:{},rap:{},upd:Date.now()});c++}
     $("dlg2").close();render();toast(c+" unit dibuat di blok "+blok+".")}catch(e){toast("Pembuatan unit terhenti.")}}
 function openDB(){if(!canEdit())return readOnlyAlert();const bs=blocks();$("dbk").innerHTML=bs.map(b=>`<option>${esc(b)}</option>`).join("");$("dbc").value="";dbInfo();$("dlgB").showModal()}
@@ -1093,7 +1092,7 @@ function openKor(o){
   if(o.mref)return toast("Untuk mutasi, buat mutasi baru ke arah sebaliknya.");
   openT(null,{j:o.j,ak:o.ak,k:o.k,unit:o.unit,rc:o.rc,p:o.p,hut:o.hut,ur:"Koreksi: "+(o.ur||o.k),nb:o.nb,kor:true,kref:o.id,a:0})}
 function renderKor(m){
-  const L=[...TX.filter(t=>t.kor&&String(t.d).startsWith(m)).map(t=>({d:t.d,t,o:TX.find(x=>x.id===t.kref)})),...MM.filter(x=>x.kor&&String(x.d).startsWith(m)).map(x=>({d:x.d,mm:x}))].sort((a,b)=>String(a.d).localeCompare(String(b.d)));
+  const L=[...TX.filter(t=>t.kor&&String(t.d).startsWith(m)).map(t=>({d:t.d,t,o:TX.find(x=>String(x.id)===String(t.kref))})),...MM.filter(x=>x.kor&&String(x.d).startsWith(m)).map(x=>({d:x.d,mm:x}))].sort((a,b)=>String(a.d).localeCompare(String(b.d)));
   $("f-kor").innerHTML=L.length?TB(["Tanggal","Jenis","Koreksi atas","Alasan","Akun","Jumlah koreksi"],5,L.map(r=>r.t?`<tr class="cl" data-t="${esc(r.t.id)}"><td>${fd(r.t.d)}</td><td>${esc(r.t.k)}</td><td>${r.o?esc(fd(r.o.d))+" · "+rp(r.o.a):"-"}</td><td>${esc(r.t.ur||"")}</td><td>${esc(r.t.ak)}</td><td class="r">${sgn(r.t.a)}</td></tr>`:`<tr class="cl" data-m="${esc(r.mm.id)}"><td>${fd(r.mm.d)}</td><td>Tagihan</td><td>${esc(r.mm.p||"-")}</td><td>${esc(r.mm.ur||"")}</td><td>-</td><td class="r">${sgn(r.mm.a)}</td></tr>`).join("")):'<div class="empty">Belum ada jurnal koreksi di bulan ini.</div>';
   $("f-kor").querySelectorAll("[data-t]").forEach(r=>r.onclick=()=>viewT(r.dataset.t));$("f-kor").querySelectorAll("[data-m]").forEach(r=>r.onclick=()=>viewM(r.dataset.m))}
 
@@ -1177,7 +1176,7 @@ let RT=[],RF=1,RU="",RV="rap",RDIRTY=false,OP=[],curO=null,OVID=null;
 const fx=n=>String(Math.round((+n||0)*100)/100).replace(".",",");
 const fmtVol=q=>fx(lvq({q}));
 let NC=0;const nid=()=>"r"+Date.now().toString(36)+(NC++).toString(36)+Math.random().toString(36).slice(2,4);
-const OPU=id=>OP.filter(o=>o.unit===id).sort((a,b)=>a.no-b.no);
+const OPU=id=>OP.filter(o=>String(o.unit)===String(id)).sort((a,b)=>a.no-b.no);
 const lastOp=id=>{const L=OPU(id);return L[L.length-1]};
 const AKS0=["BNI (Owner)","BCA (Owner)","Mandiri (Owner)","BRI (Owner)","QRIS (Owner)","BNI (Escrow)","BRI (Escrow)","BCA (Kantor)","Kas Tunai"],AKS=[...AKS0];
 const lbOf=u=>String(u.lb||((String(u.tipe||"").match(/(\d+)\s*\/\s*(\d+)/)||[])[1]||"")).trim();
@@ -1216,8 +1215,33 @@ const ITEMS=u=>{
   const {L}=flat(rt,rf),by={};rt.forEach(x=>by[x.i]=x);
   return L.filter(r=>!r.hdr&&r.v>0).map(r=>{const p=[];let a=by[r.x.pid];while(a){p.unshift(a.n);a=by[a.pid]}return{k:r.x.i,n:r.c+" · "+r.x.n,p:p.join(" › "),v:r.v}})};
 
-function fillRu(){const s=$("ru").value||RU;$("ru").innerHTML='<option value="">Pilih unit</option>'+U.map(u=>`<option value="${esc(u.id)}">${esc(u.kode)}${u.tipe?" · "+esc(u.tipe):""}</option>`).join("");RU=U.some(u=>u.id===s)?s:"";$("ru").value=RU}
-function loadRap(){const u=U.find(x=>x.id===RU);if(u){const t=treeOf(u);RT=t.rt.map(x=>({...x}));RF=t.rf}else{RT=[];RF=1}RDIRTY=false}
+/* PERBAIKAN: RU dijaga agar tidak ter-reset saat render ulang */
+function fillRu(){
+  const s = String(RU || $("ru").value || "");
+  $("ru").innerHTML = '<option value="">Pilih unit</option>' +
+    U.map(u => `<option value="${esc(u.id)}">${esc(u.kode)}${u.tipe ? " · " + esc(u.tipe) : ""}</option>`).join("");
+  if (s && U.some(u => String(u.id) === s)) {
+    RU = s;
+    $("ru").value = s;
+  } else {
+    RU = "";
+    $("ru").value = "";
+  }
+}
+
+function loadRap(){
+  const u = U.find(x => String(x.id) === String(RU));
+  if (u) {
+    const t = treeOf(u);
+    RT = t.rt.map(x => ({...x}));
+    RF = t.rf;
+  } else {
+    RT = [];
+    RF = 1;
+  }
+  RDIRTY = false;
+}
+
 function showR(v){RV=v;document.querySelectorAll("#rsubs .tab").forEach(b=>b.classList.toggle("on",b.dataset.r===v));$("rapv").classList.toggle("hide",v!=="rap");$("rabv").classList.toggle("hide",v!=="rab");if(v==="rab")drawRab()}
 const rowT=r=>{const x=r.x,i=x.i,so=SAT.includes(x.s)?SAT:[...SAT,x.s||"Ls"];
   return `<div class="rw d${Math.min(r.d,4)}${r.hdr?" hd":""}" data-id="${i}"><span class="cd">${esc(r.c)}${RF===2&&r.d===0?".":""}</span><input class="nm" data-k="n" value="${esc(x.n)}">${r.hdr?"":`<input class="vq" data-k="q" inputmode="decimal" value="${esc(fmtVol(x.q))}"><select class="vs" data-k="s">${so.map(s=>`<option${s===x.s?" selected":""}>${esc(s)}</option>`).join("")}</select><input class="vh num" data-k="h" inputmode="numeric" placeholder="Harga satuan" value="${x.h?fmt(x.h):""}">`}<span class="jm" data-v="${i}">${rp(r.v)}</span><span class="ac ro-hide"><button class="btn s" data-a="${i}" type="button">+</button><button class="btn s d" data-x="${i}" type="button">×</button></span></div>`};
@@ -1228,13 +1252,48 @@ function sumRap(){
   $("riD").textContent=RDIRTY?"Ada perubahan yang belum disimpan.":""}
 function updRap(){if(!canEdit())return;RDIRTY=true;sumRap()}
 function delRap(id){if(!canEdit())return;const ids=new Set([id]);let c=true;while(c){c=false;RT.forEach(x=>{if(!ids.has(x.i)&&ids.has(x.pid)){ids.add(x.i);c=true}})}RT=RT.filter(x=>!ids.has(x.i))}
+
+/* PERBAIKAN: saveRap mengunci RU dan menyegarkan tampilan tanpa menghilangkan unit */
 async function saveRap(){
-  if(!canEdit())return readOnlyAlert();
-  const u=U.find(x=>x.id===RU);if(!u)return;
-  const rt=RT.map(x=>{const o={i:x.i,pid:x.pid||"",n:String(x.n||"").trim()};if(x.pos)o.pos=x.pos;if(x.q!==undefined){o.q=String(x.q||"").replace(",",".");o.s=x.s||"Ls";o.h=+x.h||0}return o});
-  const {L}=flat(rt,RF),rap={};RAPC.forEach(c=>rap[c]=0);L.filter(r=>!r.hdr).forEach(r=>rap[r.ps]=(rap[r.ps]||0)+r.v);
-  const nu={...strip(u),rt,rf:RF,rap};delete nu.ri;
-  try{await db.collection("units").doc(u.id).set(nu);RDIRTY=false;REDIT=false;drawRap();toast("RAP tersimpan.")}catch(e){toast("Gagal menyimpan RAP.")}}
+  if(!canEdit()) return readOnlyAlert();
+  const targetId = String(RU || $("ru").value || "");
+  const u = U.find(x => String(x.id) === targetId);
+  if(!u) return toast("Unit tidak ditemukan, pilih unit kembali.");
+
+  const rt = RT.map(x => {
+    const o = { i: x.i, pid: x.pid || "", n: String(x.n || "").trim() };
+    if (x.pos) o.pos = x.pos;
+    if (x.q !== undefined) {
+      o.q = String(x.q || "").replace(",", ".");
+      o.s = x.s || "Ls";
+      o.h = +x.h || 0;
+    }
+    return o;
+  });
+
+  const { L } = flat(rt, RF);
+  const rap = {};
+  RAPC.forEach(c => rap[c] = 0);
+  L.filter(r => !r.hdr).forEach(r => rap[r.ps] = (rap[r.ps] || 0) + r.v);
+
+  const nu = { ...strip(u), rt, rf: RF, rap };
+  delete nu.ri;
+
+  try {
+    RU = String(u.id);
+    await db.collection("units").doc(u.id).set(nu);
+    RDIRTY = false;
+    REDIT = false;
+    fillRu();
+    loadRap();
+    drawRap();
+    toast("RAP unit " + u.kode + " tersimpan.");
+  } catch(e) {
+    console.error("Detail error saveRap:", e);
+    toast("Gagal menyimpan RAP: " + (e.message || "cek koneksi/Supabase"));
+  }
+}
+
 function treePdf(u,rt,rf,f,rab){
   const lv=x=>Math.round(lvq(x)*Math.round((+x.h||0)*f)),{L}=flat(rt,rf,lv),body=[];let tot=0;
   L.forEach(r=>{if(rab&&r.v<=0)return;const x=r.x;if(r.d===0)tot+=r.v;
@@ -1243,17 +1302,16 @@ function treePdf(u,rt,rf,f,rab){
   body.push(["",{content:rab?"TOTAL RAB":"TOTAL RAP",styles:{fontStyle:"bold"}},"","","",{content:rp(tot),styles:{fontStyle:"bold",halign:"right"}}]);
   pdfOut({head:[["Kode","Uraian Pekerjaan","Volume","Satuan","Harga Satuan","Jumlah"]],body},rab?"RAB":"RAP","Dicetak "+fd(today()),(rab?"RAB_":"RAP_")+u.kode+".pdf",false,rab?kopU(u):kopRap(u))}
 function drawRab(){
-  const u=U.find(x=>x.id===RU),box=$("rabv");
+  const u=U.find(x=>String(x.id)===String(RU)),box=$("rabv");
   if(!u){box.innerHTML='<div class="empty">Pilih unit untuk membuat RAB.</div>';return}
   const {rt,rf}=treeOf(u);if(!rt.length){box.innerHTML='<div class="empty">Susun dan simpan RAP unit ini dulu.</div>';return}
   const mk=u.mk==null?15:+u.mk,f=1+mk/100,lv=x=>Math.round(lvq(x)*Math.round((+x.h||0)*f)),{L}=flat(rt,rf,lv),r0=flat(rt,rf).L.filter(r=>r.d===0).reduce((s,r)=>s+r.v,0),tr=L.filter(r=>r.d===0).reduce((s,r)=>s+r.v,0);
-  const rows=L.filter(r=>r.v>0).map(r=>`<tr><td>${esc(r.c)}</td><td style="padding-left:${10+r.d*14}px">${r.hdr?`<b>${esc(r.x.n)}</b>`:esc(r.x.n)}</td><td class="r">${r.hdr?"":esc(fmtVol(r.x.q))}</td><td class="r">${r.hdr?"":esc(r.x.s||"")}</td><td class="r">${r.hdr?"":rp(Math.round((+r.x.h||0)*f))}</td><td class="r">${r.hdr?`<b>${rp(r.v)}</b>`:rp(r.v)}</td></tr>`).join("")+`<tr><td colspan="5"><b>TOTAL RAB</b></td><td class="r"><b>${rp(tr)}</b></td></tr>`;
+  const rows=L.filter(r=>r.v>0).map(r=>`<tr><td>${esc(r.c)}</td><td style="padding-left:${10+r.d*14}px">${r.hdr?`<b>${esc(r.x.n)}</b>`:esc(r.x.n)}</td><td class="r">${r.hdr?"":esc(fmtVol(r.x.q))}</td><td class="r">${r.hdr?"":esc(r.x.s||"")}</td><td class="r">${r.hdr?"":rp(Math.round((+x.h||0)*f))}</td><td class="r">${r.hdr?`<b>${rp(r.v)}</b>`:rp(r.v)}</td></tr>`).join("")+`<tr><td colspan="5"><b>TOTAL RAB</b></td><td class="r"><b>${rp(tr)}</b></td></tr>`;
   box.innerHTML=`<div class="tools"><div style="flex:1;min-width:170px"><label>Markup overhead dan keuntungan (%)</label><input id="mk" type="number" min="0" max="100" step="0.5" value="${mk}"${isGuest()?" disabled":""}></div><button class="btn p" id="rabPdf" type="button" style="align-self:flex-end">Ekspor PDF RAB</button></div>
   <div class="grid">${KP("Total RAP",rpS(r0))+KP("Total RAB",rpS(tr),1)+KP("Selisih",rpS(tr-r0))}</div>
   <div>${TB(["Kode","Uraian pekerjaan","Volume","Satuan","Harga satuan","Jumlah"],2,rows)}</div>`;
   $("mk").onchange=async()=>{if(!canEdit())return readOnlyAlert();const v=Math.max(0,Math.min(100,parseFloat(String($("mk").value).replace(",","."))||0));try{await db.collection("units").doc(u.id).set({...strip(u),mk:v});render()}catch(e){toast("Gagal menyimpan markup.")}};
   $("rabPdf").onclick=()=>treePdf(u,rt,rf,f,true)}
-
 
 /* ---------- IMPORT EXCEL KE RAP (AUTO-NUMBERING & HIERARKI) ---------- */
 let RIWB=null,RIPARSED=[];
@@ -1288,7 +1346,6 @@ function parseNumVol(v){
   const n=parseFloat(s);return isNaN(n)?0:n;
 }
 function parseRapSheet(rows){
-  // Cari baris header tabel (memuat ITEM PEKERJAAN / URAIAN & VOLUME / HARGA)
   let hIdx=-1,col={no:-1,nm:-1,vol:-1,sat:-1,hrg:-1,jml:-1};
   for(let r=0;r<Math.min(rows.length,35);r++){
     const hr=(rows[r]||[]).map(c=>hk(String(c==null?"":c).replace(/\n/g," ")));
@@ -1320,7 +1377,6 @@ function parseRapSheet(rows){
     if(!rawNm&&!rawNo)continue;
 
     const nmLow=hk(rawNm);
-    // Lewati baris SUB TOTAL / TOTAL / tanda tangan footer
     if(/^(sub total|subtotal|total rab|total rap|total anggaran|estimasi biaya|harga per m2|dibuat|diperiksa|d'beringin|dberingin)/.test(nmLow))continue;
     if(!rawNm)continue;
 
@@ -1330,7 +1386,6 @@ function parseRapSheet(rows){
     const jml=pamt(g(row,"jml"));
     const hasVal=vol>0||hrg>0||jml>0;
 
-    // Intip baris non-kosong berikutnya untuk mendeteksi apakah baris ini diikuti item berawalan dash (-)
     let nextNm="";
     for(let k=r+1;k<rows.length;k++){
       const nr=rows[k]||[];
@@ -1343,7 +1398,6 @@ function parseRapSheet(rows){
     }
     const nextHasDash=/^[-–•]\s*/.test(nextNm);
 
-    // Deteksi level hierarki dari kolom NO atau awalan teks ITEM PEKERJAAN
     const dotParts=rawNo.replace(/\.$/,"").split(".").map(s=>s.trim()).filter(Boolean);
     const isRoman=/^[IVXLCDM]+\.?$/i.test(rawNo);
     const isTopNum=/^\d+\.?$/.test(rawNo);
@@ -1353,14 +1407,12 @@ function parseRapSheet(rows){
     const cleanNm=rawNm.replace(/^[-–•]\s*/,"").trim();
 
     if((isTopNum||isRoman)&&!hasVal){
-      // Level 0: Divisi Utama (contoh: 6 | Pekerjaan Mekanikal, Elektrikal dan Plumbing)
       const id=nid();
       const pos=matchRapPos(cleanNm);
       curDiv={i:id,pid:"",n:cleanNm,pos};
       curSub=null;
       out.push(curDiv);
     }else if(isDotCode&&dotParts.length===2&&!hasVal){
-      // Level 1: Sub-divisi dengan kode x.y (contoh: 6.1 | Pekerjaan Instalasi MEP)
       if(!curDiv){
         const topNum=dotParts[0];
         const did=nid();
@@ -1371,7 +1423,6 @@ function parseRapSheet(rows){
       curSub={i:nid(),pid:curDiv.i,n:cleanNm};
       out.push(curSub);
     }else if(isAlpha||(isDotCode&&dotParts.length===2&&hasVal&&!nextHasDash)){
-      // Level 1: Sub-divisi huruf (a., b.) atau item x.y bernilai tunggal
       if(!curDiv){
         const did=nid();
         curDiv={i:did,pid:"",n:matchRapPos(cleanNm),pos:matchRapPos(cleanNm)};
@@ -1387,7 +1438,6 @@ function parseRapSheet(rows){
         out.push(curSub);
       }
     }else if(isDotCode&&dotParts.length>=3){
-      // Level 2+: Item pekerjaan detail dengan kode x.y.z (contoh: 6.1.1 | Instalasi titik listrik)
       if(!curDiv){
         const did=nid();
         curDiv={i:did,pid:"",n:matchRapPos(cleanNm),pos:matchRapPos(cleanNm)};
@@ -1401,11 +1451,9 @@ function parseRapSheet(rows){
       const unitHrg=hrg||(qVal>0?Math.round(jml/qVal):jml);
       out.push({i:nid(),pid:curSub.i,n:cleanNm,q:String(qVal),s:sat,h:unitHrg});
     }else if(!hasDash&&!hasVal&&curDiv){
-      // Baris teks tanpa nilai di dalam divisi (misal sub-header tanpa kode)
       curSub={i:nid(),pid:curDiv.i,n:cleanNm};
       out.push(curSub);
     }else if(hasVal||hasDash||!rawNo){
-      // Level 2: Item pekerjaan detail di bawah sub-divisi (atau divisi) aktif
       if(!hasVal&&!hasDash)continue;
       if(!curDiv){
         const did=nid();
@@ -1420,7 +1468,6 @@ function parseRapSheet(rows){
     }
   }
 
-  // Bersihkan header kosong yang tidak memiliki anak sama sekali
   const hasChild=new Set(out.map(x=>x.pid).filter(Boolean));
   const cleaned=out.filter(x=>x.q!==undefined||hasChild.has(x.i));
   if(!cleaned.length)return{err:"Tidak ada baris item pekerjaan valid yang terbaca dari sheet ini."};
@@ -1429,7 +1476,7 @@ function parseRapSheet(rows){
 
 function openRapImp(){
   if(!canEdit())return readOnlyAlert();
-  const u=U.find(x=>x.id===RU);if(!u)return toast("Pilih unit terlebih dahulu.");
+  const u=U.find(x=>String(x.id)===String(RU));if(!u)return toast("Pilih unit terlebih dahulu.");
   RIWB=null;RIPARSED=[];
   $("ritl").textContent="Import Excel ke RAP · "+u.kode;
   $("rifile").value="";
@@ -1475,7 +1522,6 @@ function checkRapImp(){
     return;
   }
   RIPARSED=res.rt;
-  // Hitung penomoran otomatis via flat() agar kode langsung terlihat (1, 1.1, 1.1.1)
   const {L}=flat(RIPARSED,1);
   const tot=L.filter(r=>r.d===0).reduce((s,r)=>s+r.v,0);
   const itemCount=L.filter(r=>!r.hdr).length;
@@ -1493,7 +1539,7 @@ function checkRapImp(){
 async function applyRapImp(){
   if(!canEdit())return readOnlyAlert();
   if(!RIPARSED.length)return;
-  const u=U.find(x=>x.id===RU);if(!u)return;
+  const u=U.find(x=>String(x.id)===String(RU));if(!u)return;
   RT=RIPARSED.map(x=>({...x}));
   RF=1;
   RDIRTY=true;
@@ -1546,20 +1592,20 @@ function recon(m){
 
 function renderOp(){
   const s=$("ou").value;$("ou").innerHTML='<option value="">Ringkasan semua unit</option>'+U.map(u=>`<option value="${esc(u.id)}">${esc(u.kode)}${u.vendor?" · "+esc(u.vendor):""}</option>`).join("");
-  const id=U.some(u=>u.id===s)?s:"";$("ou").value=id;const box=$("opc");
+  const id=U.some(u=>String(u.id)===String(s))?s:"";$("ou").value=id;const box=$("opc");
   if(!id){box.className="list";
     box.innerHTML=U.length?U.map(u=>{const o=lastOp(u.id),pr=o?o.pr:0,n=OPU(u.id).length;
       return `<div class="card opc" data-id="${esc(u.id)}"><div class="row"><h3>${esc(u.kode)}</h3><span class="mut">${esc(u.kj||"Kontrak belum ditentukan")}</span></div><div class="mut">${esc(u.vendor||"Vendor belum dipilih")} · ${n} opname</div><div class="m"><div class="row"><span>Progres opname terakhir</span><b>${Math.round(pr)}%</b></div><div class="bar"><i style="width:${pr}%"></i></div></div></div>`}).join(""):'<div class="empty">Belum ada unit.</div>';
     box.querySelectorAll(".opc").forEach(e=>e.onclick=()=>{$("ou").value=e.dataset.id;renderOp()});return}
-  box.className="";const u=U.find(x=>x.id===id),L=OPU(id),rt=ITEMS(u).reduce((a,x)=>a+x.v,0),o=L[L.length-1],cum=L.reduce((a,x)=>a+ +x.tot,0);
-  const kpd=TX.filter(t=>t.j==="Keluar"&&t.unit===id&&(t.k===KK[0]||t.k==="Upah Tukang")).reduce((a,t)=>a+ +t.a,0);
+  box.className="";const u=U.find(x=>String(x.id)===String(id)),L=OPU(id),rt=ITEMS(u).reduce((a,x)=>a+x.v,0),o=L[L.length-1],cum=L.reduce((a,x)=>a+ +x.tot,0);
+  const kpd=TX.filter(t=>t.j==="Keluar"&&String(t.unit)===String(id)&&(t.k===KK[0]||t.k==="Upah Tukang")).reduce((a,t)=>a+ +t.a,0);
   box.innerHTML=`<div class="card"><div class="row"><h3>${esc(u.kode)}</h3><button class="btn p s ro-hide" id="opN" type="button">+ Opname baru</button></div>
   <div class="grid" style="margin-top:12px">${KP("Total RAP",rpS(rt))+KP("Progres terakhir",Math.round(o?o.pr:0)+"%",1)+KP("Nilai opname kumulatif",rpS(cum))+KP("Terbayar ke vendor",rpS(kpd))+KP("Sisa harus dibayar",rpS(cum-kpd))}</div></div>
   <h2>Riwayat opname</h2>${L.length?TB(["No","Tanggal","Progres","Nilai opname","Tagihan"],2,[...L].reverse().map(x=>`<tr class="cl" data-o="${esc(x.id)}"><td>${x.no}</td><td>${fd(x.d)}</td><td class="r">${Math.round(x.pr)}%</td><td class="r">${rp(x.tot)}</td><td class="r">${x.tg?"Sudah":"Belum"}</td></tr>`).join("")):'<div class="empty">Belum ada opname untuk unit ini.</div>'}`;
   $("opN").onclick=()=>openO(id);box.querySelectorAll("[data-o]").forEach(r=>r.onclick=()=>openOV(r.dataset.o))}
 function openO(id){
   if(!canEdit())return readOnlyAlert();
-  const u=U.find(x=>x.id===id);
+  const u=U.find(x=>String(x.id)===String(id));
   if(!u)return toast("Unit tidak ditemukan.");
   const it=ITEMS(u),L=OPU(id),no=L.length+1;
   if(!it.length)return toast("Susun RAP unit ini dulu di tab RAB dan RAP.");
@@ -1610,7 +1656,7 @@ function recalcO(){
 async function saveO(){
   if(!canEdit())return readOnlyAlert();
   if(!curO)return toast("Data opname belum siap.");
-  const u=U.find(x=>x.id===curO.uId);
+  const u=U.find(x=>String(x.id)===String(curO.uId));
   if(!u)return toast("Unit tidak ditemukan.");
   recalcO();
 
@@ -1659,11 +1705,11 @@ async function saveO(){
   }
 }
 function openOV(oid){
-  const o=OP.find(x=>x.id===oid);if(!o)return;OVID=oid;const u=U.find(x=>x.id===o.unit)||{kode:o.unit};
+  const o=OP.find(x=>String(x.id)===String(oid));if(!o)return;OVID=oid;const u=U.find(x=>String(x.id)===String(o.unit))||{kode:o.unit};
   $("ovt").textContent="Opname ke-"+o.no+" · "+u.kode;
   $("ovb").innerHTML=`<div class="mut" style="margin-bottom:8px">${fd(o.d)} · Nilai ${rp(o.tot)} · Progres ${fx(o.pr)}%</div>`+opTbl(o);
   const L=OPU(o.unit),last=L[L.length-1];
-  $("ovDel").classList.toggle("hide",!canEdit()||!(last&&last.id===oid));$("ovTag").classList.toggle("hide",!canEdit()||!!o.tg||!(o.vn||u.vendor)||!(o.tot>0));
+  $("ovDel").classList.toggle("hide",!canEdit()||!(last&&String(last.id)===String(oid)));$("ovTag").classList.toggle("hide",!canEdit()||!!o.tg||!(o.vn||u.vendor)||!(o.tot>0));
   $("ovDel").onclick=function(){sure(this,async()=>{try{await db.collection("opname").doc(oid).delete();if(o.tg)await db.collection("memo").doc("op"+oid).delete();$("dlgOV").close();render()}catch(e){toast("Gagal menghapus opname.")}})};
   $("ovTag").onclick=async()=>{if(!canEdit())return readOnlyAlert();const p=o.vn||u.vendor;try{await db.collection("memo").doc("op"+oid).set({d:o.d,p,a:o.tot,unit:o.unit,ur:"Opname ke-"+o.no+" "+u.kode,op:oid});await db.collection("opname").doc(oid).set({...strip(o),tg:true});render();toast("Tagihan dibuat di Buku Pembantu Hutang.")}catch(e){toast("Gagal membuat tagihan.")}};
   $("ovPdf").onclick=()=>opPdf(o,u);
@@ -1702,7 +1748,7 @@ async function saveC(){
   const self=curC?String(curC[5]):"";
   try{
     if(!curC)await db.collection("coa").doc("c"+Date.now()).set({t:"c",kode,nama,tipe:$("ct").value});
-    else if(self.startsWith("c")){const o=CD.find(x=>x.id===self);await db.collection("coa").doc(self).set({...strip(o),kode,nama:$("cn").disabled?o.nama:nama})}
+    else if(self.startsWith("c")){const o=CD.find(x=>String(x.id)===self);await db.collection("coa").doc(self).set({...strip(o),kode,nama:$("cn").disabled?o.nama:nama})}
     else await db.collection("coa").doc("o"+self).set({t:"o",orig:self,kode});
     $("dlgC").close();
     render();
@@ -1714,7 +1760,7 @@ async function delC(){
 
 const kvx=(l,v,w)=>`<div${w?' class="w"':""}><label>${l}</label><div>${v||"-"}</div></div>`;
 function viewT(id){
-  const t=TX.find(x=>x.id===id);if(!t)return;const lock=isClosed(t.d);
+  const t=TX.find(x=>String(x.id)===String(id));if(!t)return;const lock=isClosed(t.d);
   $("tvt").textContent=(t.j==="Masuk"?"Penerimaan":"Pengeluaran")+" · "+rp(t.a);
   $("tvb").innerHTML='<div class="f">'+kvx("Tanggal",fd(t.d))+kvx("No. bukti",esc(t.nb))+kvx("Akun",esc(t.ak))+kvx("Jumlah",rp(t.a))+kvx("Kategori",esc(t.k),1)+kvx("Unit",t.unit?esc(UK(t.unit)):"")+kvx("Pihak",esc(t.p))+kvx("Uraian",esc(t.ur),1)+"</div>";
   $("tvn").classList.toggle("hide",!lock);$("tvE").classList.toggle("hide",!canEdit()||lock);$("tvK").classList.toggle("hide",!canEdit()||!lock);
@@ -1722,7 +1768,7 @@ function viewT(id){
   applyGuestLock();
   $("dlgTV").showModal()}
 function viewM(id){
-  const m=MM.find(x=>x.id===id);if(!m)return;const lock=isClosed(m.d);
+  const m=MM.find(x=>String(x.id)===String(id));if(!m)return;const lock=isClosed(m.d);
   $("tvt").textContent="Tagihan (hutang) · "+sgn(+m.a);
   $("tvb").innerHTML='<div class="f">'+kvx("Tanggal",fd(m.d))+kvx("Pihak",esc(m.p))+kvx("Jumlah",sgn(+m.a))+kvx("Unit",m.unit?esc(UK(m.unit)):"")+kvx("Uraian",esc(m.ur),1)+"</div>";
   $("tvn").classList.toggle("hide",!lock);$("tvE").classList.toggle("hide",!canEdit()||lock);$("tvK").classList.toggle("hide",!canEdit()||!lock);
@@ -1768,7 +1814,6 @@ async function pdfOut(tb,title,sub,fn,land,kop){
   const pageW=doc.internal.pageSize.getWidth();
   const margin=40;
 
-  // Logo D'Beringin di kanan atas halaman pertama
   const logoSize=44;
   const logoX=pageW-margin-logoSize;
   const logoY=30;
@@ -1792,7 +1837,6 @@ async function pdfOut(tb,title,sub,fn,land,kop){
     doc.text("DBH",logoX+logoSize/2,logoY+27,{align:"center"});
   }
 
-  // Judul utama ukuran tetap, style Arial Black / tebal hitam
   doc.setTextColor(0,0,0);
   doc.setFont("helvetica","bold");
   doc.setFontSize(15);
@@ -1862,7 +1906,6 @@ async function pdfOut(tb,title,sub,fn,land,kop){
         if((data.cell.styles.minCellWidth||0)<reqW){
           data.cell.styles.minCellWidth=reqW;
         }
-        // Gunakan spasi non-breaking agar AutoTable tidak memotong baris di tengah angka
         data.cell.text=[parts.prefix+"    "+parts.num];
       }
     },
@@ -1928,7 +1971,7 @@ function opPdf(o,u){
 
 async function resetRap(){
   if(!canEdit())return readOnlyAlert();
-  const u=U.find(x=>x.id===RU);if(!u)return;
+  const u=U.find(x=>String(x.id)===String(RU));if(!u)return;
   if(OPU(u.id).length)return toast("RAP unit "+u.kode+" tidak bisa direset karena sudah memiliki data opname.");
   const rap={};RAPC.forEach(c=>rap[c]=0);
   const nu={...strip(u),rt:[],rf:1,rap};delete nu.ri;
@@ -1940,7 +1983,7 @@ async function resetRap(){
   }catch(e){toast("Gagal mereset RAP.")}
 }
 function drawRap(){
-  const u=U.find(x=>x.id===RU),box=$("rapv");
+  const u=U.find(x=>String(x.id)===String(RU)),box=$("rapv");
   if(!u){box.innerHTML='<div class="empty">Pilih unit untuk menyusun RAP.</div>';return}
   if(!RT.length){
     if(isGuest()){box.innerHTML='<div class="empty">Belum ada data RAP untuk unit ini.</div>';return}
@@ -2026,9 +2069,9 @@ function renderDash(){
   const m6=last6(cm),m6l=m6.map(m=>MON3[+m.slice(5,7)-1]);
   const sActual=m6.map(m=>{
     const end=eom(m);
-    const ops=OP.filter(o=>String(o.d)<=end&&(!fb||blokOf(U.find(u=>u.id===o.unit)||{})===fb));
+    const ops=OP.filter(o=>String(o.d)<=end&&(!fb||blokOf(U.find(u=>String(u.id)===String(o.unit))||{})===fb));
     if(!ops.length)return null;
-    const sumPct=L.length?L.reduce((acc,u)=>{const lu=[...ops].filter(o=>o.unit===u.id).sort((a,b)=>a.no-b.no).pop();return acc+(lu?+lu.pr:(+u.pct||0))},0)/L.length:0;
+    const sumPct=L.length?L.reduce((acc,u)=>{const lu=[...ops].filter(o=>String(o.unit)===String(u.id)).sort((a,b)=>a.no-b.no).pop();return acc+(lu?+lu.pr:(+u.pct||0))},0)/L.length:0;
     return Math.min(100,Math.round(sumPct));
   });
   const sPlan=m6.map((_,i)=>Math.min(100,Math.round((i+1)/m6.length*avgP)));
@@ -2127,7 +2170,7 @@ $("pdfBtn").onclick=exportPdf;
 $("impBtn").onclick=openI;$("ifile").onchange=impFile;$("ipaste").oninput=()=>{IMP=window.XLSX?window.XLSX.utils.sheet_to_json(window.XLSX.read($("ipaste").value,{type:"string"}).Sheets.Sheet1,{header:1,defval:""}):[];};
 $("icheck").onclick=impCheck;$("igo").onclick=impGo;$("itpl").onclick=()=>{};
 $("csave").onclick=saveC;$("cdel").onclick=delC;
-$("ru").onchange=()=>{RU=$("ru").value;REDIT=false;loadRap();drawRap();if(RV==="rab")drawRab()};
+$("ru").onchange=()=>{RU=String($("ru").value||"");REDIT=false;loadRap();drawRap();if(RV==="rab")drawRab()};
 $("rifile").onchange=onRapImpFile;$("risheet").onchange=checkRapImp;$("richeck").onclick=checkRapImp;$("rigo").onclick=applyRapImp;$("ritpl").onclick=downloadRapTemplate;
 $("hb").onchange=renderHpp;
 $("osave").onclick=saveO;
@@ -2139,14 +2182,14 @@ document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{const d=$(b.
 
 /* ---------- INISIALISASI SUPABASE & GOOGLE AUTH ---------- */
 function wireCollections(){
-  db.collection("units").onSnapshot(s=>{U=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.kode).localeCompare(String(b.kode),"id",{numeric:true}));render()});
-  db.collection("trx").onSnapshot(s=>{TX=s.docs.map(d=>({id:d.id,...d.data()}));render()});
-  db.collection("memo").onSnapshot(s=>{MM=s.docs.map(d=>({id:d.id,...d.data()}));render()});
-  db.collection("master").onSnapshot(s=>{MD=s.docs.map(d=>({id:d.id,...d.data()}));rebuildM()});
-  db.collection("tb").onSnapshot(s=>{TBD=s.docs.map(d=>({id:d.id,...d.data()}));render()});
-  db.collection("coa").onSnapshot(s=>{CD=s.docs.map(d=>({id:d.id,...d.data()}));rebuildCoa();render()});
-  db.collection("opname").onSnapshot(s=>{OP=s.docs.map(d=>({id:d.id,...d.data()}));render()});
-  db.collection("users").onSnapshot(s=>{US=s.docs.map(d=>({id:d.id,...d.data()}));UR=true;renderUsers()});
+  db.collection("units").onSnapshot(s=>{U=s.docs.map(d=>({id:String(d.id),...d.data()})).sort((a,b)=>String(a.kode).localeCompare(String(b.kode),"id",{numeric:true}));render()});
+  db.collection("trx").onSnapshot(s=>{TX=s.docs.map(d=>({id:String(d.id),...d.data()}));render()});
+  db.collection("memo").onSnapshot(s=>{MM=s.docs.map(d=>({id:String(d.id),...d.data()}));render()});
+  db.collection("master").onSnapshot(s=>{MD=s.docs.map(d=>({id:String(d.id),...d.data()}));rebuildM()});
+  db.collection("tb").onSnapshot(s=>{TBD=s.docs.map(d=>({id:String(d.id),...d.data()}));render()});
+  db.collection("coa").onSnapshot(s=>{CD=s.docs.map(d=>({id:String(d.id),...d.data()}));rebuildCoa();render()});
+  db.collection("opname").onSnapshot(s=>{OP=s.docs.map(d=>({id:String(d.id),...d.data()}));render()});
+  db.collection("users").onSnapshot(s=>{US=s.docs.map(d=>({id:String(d.id),...d.data()}));UR=true;renderUsers()});
 }
 
 (async function initApp(){
@@ -2155,7 +2198,9 @@ function wireCollections(){
     try{
       await syncFromSupabase();
       sbClient.channel("realtime-app-records")
-        .on("postgres_changes",{event:"*",schema:"public",table:TABLE_NAME},()=>syncFromSupabase().catch(()=>{}))
+        .on("postgres_changes",{event:"*",schema:"public",table:TABLE_NAME},()=>{
+          if(!RDIRTY) syncFromSupabase().catch(()=>{});
+        })
         .subscribe();
       UR=true;
     }catch(e){
