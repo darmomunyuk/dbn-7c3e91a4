@@ -467,22 +467,50 @@ const rv = n => document.querySelector(`input[name=${n}]:checked`).value;
 /* ---------- ADAPTER SUPABASE ---------- */
 const storeCache = { units:[], trx:[], memo:[], users:[], master:[], tb:[], coa:[], opname:[] };
 const listeners = {};
+let isSyncing = false;
+let syncTimer = null;
+
 function emitCol(col){
   const list = storeCache[col] || [];
   (listeners[col] || []).forEach(fn => fn({ docs: list.map(d => ({ id: d.id, data: () => ({...d}) })) }));
 }
+
 async function syncFromSupabase(){
   if(!sbClient) throw new Error("Supabase belum dikonfigurasi");
-  const { data, error } = await sbClient.from(TABLE_NAME).select("collection_name,doc_id,data");
-  if(error) throw error;
-  Object.keys(storeCache).forEach(k => storeCache[k] = []);
-  (data || []).forEach(row => {
-    const col = row.collection_name;
-    if(!storeCache[col]) storeCache[col] = [];
-    storeCache[col].push({ id: String(row.doc_id), ...(row.data || {}) });
-  });
-  Object.keys(storeCache).forEach(emitCol);
+  if(isSyncing) return;
+  isSyncing = true;
+  try {
+    let allRows = [];
+    let from = 0;
+    const step = 1000;
+    while(true){
+      const { data, error } = await sbClient
+        .from(TABLE_NAME)
+        .select("collection_name,doc_id,data")
+        .range(from, from + step - 1);
+      if(error) throw error;
+      if(!data || data.length === 0) break;
+      allRows = allRows.concat(data);
+      if(data.length < step) break;
+      from += step;
+    }
+
+    const nextCache = { units:[], trx:[], memo:[], users:[], master:[], tb:[], coa:[], opname:[] };
+    allRows.forEach(row => {
+      const col = row.collection_name;
+      if(!nextCache[col]) nextCache[col] = [];
+      nextCache[col].push({ id: String(row.doc_id), ...(row.data || {}) });
+    });
+
+    Object.keys(nextCache).forEach(k => {
+      storeCache[k] = nextCache[k];
+      emitCol(k);
+    });
+  } finally {
+    isSyncing = false;
+  }
 }
+
 const db = {
   collection(col){
     if(!storeCache[col]) storeCache[col] = [];
@@ -506,7 +534,10 @@ const db = {
                 data: clean,
                 updated_at: new Date().toISOString()
               }, { onConflict: "collection_name,doc_id" });
-              if(error) throw error;
+              if(error) {
+                console.error("Supabase upsert error:", error);
+                throw error;
+              }
             }
             const arr = storeCache[col];
             const idx = arr.findIndex(x => String(x.id) === String(id));
@@ -518,7 +549,10 @@ const db = {
             if(!canEdit()) return readOnlyAlert();
             if(sbClient){
               const { error } = await sbClient.from(TABLE_NAME).delete().eq("collection_name", col).eq("doc_id", String(id));
-              if(error) throw error;
+              if(error) {
+                console.error("Supabase delete error:", error);
+                throw error;
+              }
             }
             storeCache[col] = storeCache[col].filter(x => String(x.id) !== String(id));
             emitCol(col);
@@ -897,10 +931,14 @@ async function saveT(){
   const id=curT?curT.id:"t"+Date.now()+Math.random().toString(36).slice(2,5);
   try{
     await db.collection("trx").doc(id).set(d);
+    if(dt && dt.length >= 7) $("fm").value = dt.slice(0,7);
     $("dlgT").close();
     render();
     toast("Transaksi tersimpan.");
-  }catch(e){toast("Gagal menyimpan transaksi.")}
+  }catch(e){
+    console.error("SaveT error:", e);
+    toast("Gagal menyimpan transaksi: " + (e.message || e.details || "Cek koneksi/RLS Supabase"));
+  }
 }
 function openM(id,pre){
   curM=id?MM.find(x=>String(x.id)===String(id)):null;const x=curM||{d:today(),...pre};
@@ -1215,7 +1253,6 @@ const ITEMS=u=>{
   const {L}=flat(rt,rf),by={};rt.forEach(x=>by[x.i]=x);
   return L.filter(r=>!r.hdr&&r.v>0).map(r=>{const p=[];let a=by[r.x.pid];while(a){p.unshift(a.n);a=by[a.pid]}return{k:r.x.i,n:r.c+" · "+r.x.n,p:p.join(" › "),v:r.v}})};
 
-/* PERBAIKAN: RU dijaga agar tidak ter-reset saat render ulang */
 function fillRu(){
   const s = String(RU || $("ru").value || "");
   $("ru").innerHTML = '<option value="">Pilih unit</option>' +
@@ -1253,7 +1290,6 @@ function sumRap(){
 function updRap(){if(!canEdit())return;RDIRTY=true;sumRap()}
 function delRap(id){if(!canEdit())return;const ids=new Set([id]);let c=true;while(c){c=false;RT.forEach(x=>{if(!ids.has(x.i)&&ids.has(x.pid)){ids.add(x.i);c=true}})}RT=RT.filter(x=>!ids.has(x.i))}
 
-/* PERBAIKAN: saveRap mengunci RU dan menyegarkan tampilan tanpa menghilangkan unit */
 async function saveRap(){
   if(!canEdit()) return readOnlyAlert();
   const targetId = String(RU || $("ru").value || "");
@@ -1306,7 +1342,7 @@ function drawRab(){
   if(!u){box.innerHTML='<div class="empty">Pilih unit untuk membuat RAB.</div>';return}
   const {rt,rf}=treeOf(u);if(!rt.length){box.innerHTML='<div class="empty">Susun dan simpan RAP unit ini dulu.</div>';return}
   const mk=u.mk==null?15:+u.mk,f=1+mk/100,lv=x=>Math.round(lvq(x)*Math.round((+x.h||0)*f)),{L}=flat(rt,rf,lv),r0=flat(rt,rf).L.filter(r=>r.d===0).reduce((s,r)=>s+r.v,0),tr=L.filter(r=>r.d===0).reduce((s,r)=>s+r.v,0);
-  const rows=L.filter(r=>r.v>0).map(r=>`<tr><td>${esc(r.c)}</td><td style="padding-left:${10+r.d*14}px">${r.hdr?`<b>${esc(r.x.n)}</b>`:esc(r.x.n)}</td><td class="r">${r.hdr?"":esc(fmtVol(r.x.q))}</td><td class="r">${r.hdr?"":esc(r.x.s||"")}</td><td class="r">${r.hdr?"":rp(Math.round((+x.h||0)*f))}</td><td class="r">${r.hdr?`<b>${rp(r.v)}</b>`:rp(r.v)}</td></tr>`).join("")+`<tr><td colspan="5"><b>TOTAL RAB</b></td><td class="r"><b>${rp(tr)}</b></td></tr>`;
+  const rows=L.filter(r=>r.v>0).map(r=>`<tr><td>${esc(r.c)}</td><td style="padding-left:${10+r.d*14}px">${r.hdr?`<b>${esc(r.x.n)}</b>`:esc(r.x.n)}</td><td class="r">${r.hdr?"":esc(fmtVol(r.x.q))}</td><td class="r">${r.hdr?"":esc(r.x.s||"")}</td><td class="r">${r.hdr?"":rp(Math.round((+r.x.h||0)*f))}</td><td class="r">${r.hdr?`<b>${rp(r.v)}</b>`:rp(r.v)}</td></tr>`).join("")+`<tr><td colspan="5"><b>TOTAL RAB</b></td><td class="r"><b>${rp(tr)}</b></td></tr>`;
   box.innerHTML=`<div class="tools"><div style="flex:1;min-width:170px"><label>Markup overhead dan keuntungan (%)</label><input id="mk" type="number" min="0" max="100" step="0.5" value="${mk}"${isGuest()?" disabled":""}></div><button class="btn p" id="rabPdf" type="button" style="align-self:flex-end">Ekspor PDF RAB</button></div>
   <div class="grid">${KP("Total RAP",rpS(r0))+KP("Total RAB",rpS(tr),1)+KP("Selisih",rpS(tr-r0))}</div>
   <div>${TB(["Kode","Uraian pekerjaan","Volume","Satuan","Harga satuan","Jumlah"],2,rows)}</div>`;
@@ -2198,8 +2234,26 @@ function wireCollections(){
     try{
       await syncFromSupabase();
       sbClient.channel("realtime-app-records")
-        .on("postgres_changes",{event:"*",schema:"public",table:TABLE_NAME},()=>{
-          if(!RDIRTY) syncFromSupabase().catch(()=>{});
+        .on("postgres_changes",{event:"*",schema:"public",table:TABLE_NAME},(payload)=>{
+          if(RDIRTY) return;
+          if(payload.eventType === "DELETE" && payload.old){
+            const { collection_name: col, doc_id } = payload.old;
+            if(col && storeCache[col]){
+              storeCache[col] = storeCache[col].filter(x => String(x.id) !== String(doc_id));
+              emitCol(col);
+            }
+            return;
+          }
+          if(payload.new){
+            const { collection_name: col, doc_id, data } = payload.new;
+            if(col){
+              if(!storeCache[col]) storeCache[col] = [];
+              const idx = storeCache[col].findIndex(x => String(x.id) === String(doc_id));
+              const rec = { id: String(doc_id), ...(data || {}) };
+              if(idx >= 0) storeCache[col][idx] = rec; else storeCache[col].push(rec);
+              emitCol(col);
+            }
+          }
         })
         .subscribe();
       UR=true;
