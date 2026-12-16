@@ -144,7 +144,7 @@ h1,h2,h3,th,.brand b,.ct,.ph,.tab,dialog>.row>b,dialog>b{font-family:Poppins,sys
     <div class="brand">
       <div><b>D’Beringin Hills</b><span>Ngaliyan · Penjualan, pembangunan dan keuangan</span></div>
     </div>
-    <div class="row" style="gap:8px"><span class="mut" id="me"></span><button class="btn s" id="out">Keluar</button><button class="btn p pv ro-hide" id="addBtn">+ Unit</button></div>
+    <div class="row" style="gap:8px"><span class="mut" id="me"></span><button class="btn s" id="notifBtn" type="button">🔔 Notif</button><button class="btn s" id="out">Keluar</button><button class="btn p pv ro-hide" id="addBtn">+ Unit</button></div>
   </div>
   <div class="tabs" id="tabs">
     <button class="tab on" data-t="dash">Dashboard</button>
@@ -432,6 +432,48 @@ const TABLE_NAME = "app_records";
 const SUPER_ADMIN_EMAIL = "pustaka.pemdaerah@gmail.com";
 const SUPER_ADMIN_NAME  = "M Wahid";
 /* ========================================================================= */
+  const VAPID_PUBLIC_KEY = "BJ-g7x1KO2up4GmjRvr5xj6nFczzqqcrHLyhYkvR6NtyGtZPTdGg_nl-79Xy4bD1pAUWZIz73qm7eWoJqaKEVNk";
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = window.atob(base64);
+  return Uint8Array.from([...rawData].map((char) => char.charCodeAt(0)));
+}
+
+async function aktifkanNotifikasi() {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+    return toast("Browser/perangkat ini belum mendukung notifikasi push.");
+  }
+  if (!sbClient) return toast("Supabase belum tersambung.");
+
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") {
+    return toast("Izin notifikasi ditolak di browser.");
+  }
+
+  try {
+    const registration = await navigator.serviceWorker.register("./sw.js");
+    await navigator.serviceWorker.ready;
+
+    const subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+    });
+
+    const userEmail = (ME && ME.email) ? ME.email : SUPER_ADMIN_EMAIL;
+    const { error } = await sbClient
+      .from("push_subscriptions")
+      .insert([{ user_email: userEmail, subscription: subscription.toJSON() }]);
+
+    if (error) throw error;
+    $("notifBtn").textContent = "🔔 Aktif";
+    toast("Notifikasi aktif untuk " + userEmail);
+  } catch (e) {
+    console.error("Push error:", e);
+    toast("Gagal mengaktifkan notifikasi: " + (e.message || "cek sw.js & VAPID key"));
+  }
+}
 
 const sbClient = (SUPABASE_URL.startsWith("http") && !SUPABASE_URL.includes("YOUR_PROJECT_REF") && window.supabase)
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
@@ -2353,6 +2395,7 @@ function render(){
 /* ---------- EVENT BINDINGS ---------- */
 $("lgoogle").onclick=loginWithGoogle;
 $("out").onclick=logout;
+$("notifBtn").onclick=aktifkanNotifikasi;
 $("tabs").onclick=e=>{const b=e.target.closest(".tab");if(b)showTab(b.dataset.t)};
 $("subs").onclick=e=>{const b=e.target.closest(".tab");if(b)showSub(b.dataset.f)};
 $("rsubs").onclick=e=>{const b=e.target.closest(".tab");if(b)showR(b.dataset.r)};
