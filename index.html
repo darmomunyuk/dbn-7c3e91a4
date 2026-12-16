@@ -86,6 +86,11 @@ th{text-align:left;color:var(--mu);font-size:11px;text-transform:uppercase;lette
 td{padding:9px 10px;border-bottom:1px solid var(--bd);vertical-align:top}
 .r{text-align:right!important;white-space:nowrap}
 tr.cl{cursor:pointer}tr.cl:hover td{background:var(--or2)}
+tr.sel td{background:var(--or2)!important}
+.chk-col{width:34px;text-align:center!important;padding-left:10px!important;padding-right:4px!important}
+.bulk-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--soft);border:1px solid var(--bd);border-radius:12px;padding:8px 12px;margin-bottom:10px}
+.bulk-bar.active{background:var(--or2);border-color:var(--or3)}
+.bulk-left{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600}
 .sl{padding:7px 0;border-bottom:1px solid var(--bd);font-size:13.5px}
 .bbc,.hc,.opc{cursor:pointer;transition:.15s}.bbc:hover,.hc:hover,.opc:hover{border-color:var(--or)}
 .bar.over i{background:#c0392b}
@@ -646,6 +651,46 @@ document.addEventListener("input",e=>{const t=e.target;if(!t.classList||!t.class
 
 function recompute(){PU={};RE={};TX.forEach(t=>{if(!t.unit)return;if(t.j==="Masuk"){const p=PU[t.unit]=PU[t.unit]||{p:0,a:0};if(t.k===JA)p.a+=+t.a;else p.p+=+t.a}else if(KB.has(t.k)){const r=RE[t.unit]=RE[t.unit]||{t:0,c:{}},c=t.rc||"Lain-lain";r.c[c]=(r.c[c]||0)+ +t.a;r.t+=+t.a}})}
 
+const UNIT_SALE_CATS = new Set(["Booking Fee","Uang Muka","Cicilan","Pelunasan","Pencairan KPR",JA]);
+async function syncUnitStatusByTrx(unitId, extraTrx){
+  if(!unitId || !canEdit()) return;
+  const u = U.find(x => String(x.id) === String(unitId));
+  if(!u) return;
+  // Gabungkan TX saat ini + transaksi baru/terhapus bila cache belum ter-emit
+  let list = TX.filter(t => String(t.unit) === String(unitId) && t.j === "Masuk" && UNIT_SALE_CATS.has(t.k));
+  if(extraTrx && extraTrx.mode === "upsert"){
+    list = list.filter(t => String(t.id) !== String(extraTrx.doc.id));
+    if(String(extraTrx.doc.unit) === String(unitId) && extraTrx.doc.j === "Masuk" && UNIT_SALE_CATS.has(extraTrx.doc.k)){
+      list.push(extraTrx.doc);
+    }
+  } else if(extraTrx && extraTrx.mode === "delete"){
+    const delIds = new Set(extraTrx.ids.map(String));
+    list = list.filter(t => !delIds.has(String(t.id)));
+  }
+  const netPaid = list.reduce((s, t) => s + (+t.a || 0), 0);
+  const hasPositive = list.some(t => (+t.a || 0) > 0);
+  let nextStatus = u.status;
+  let nextKonsumen = u.konsumen || "";
+  if(list.length > 0 && hasPositive && netPaid > 0){
+    nextStatus = "Terjual";
+    if(!nextKonsumen.trim()){
+      const withBuyer = [...list].reverse().find(t => String(t.p || "").trim());
+      if(withBuyer) nextKonsumen = String(withBuyer.p).trim();
+    }
+  } else if(list.length === 0 || netPaid <= 0){
+    nextStatus = "Tersedia";
+    nextKonsumen = "";
+  }
+  if(nextStatus !== u.status || nextKonsumen !== (u.konsumen || "")){
+    await db.collection("units").doc(u.id).set({
+      ...strip(u),
+      status: nextStatus,
+      konsumen: nextKonsumen,
+      upd: Date.now()
+    });
+  }
+}
+
 /* ---------- LOGIN GOOGLE & ALLOWLIST ---------- */
 const lmsg = t => $("lmsg").textContent = t;
 
@@ -843,22 +888,134 @@ function renderBb(){
   $("bbE").onclick=()=>openT(null,{j:"Keluar",unit:id,k:u.kj==="Full-financing"?KK[0]:u.kj==="Borongan upah"?"Upah Tukang":"Material Bangunan",p:u.vendor||""})}
 
 /* ---------- KEUANGAN ---------- */
+let SEL_TRX = new Set();
+function syncBulkBarUI(scopeEl){
+  const root = scopeEl || document;
+  const chks = [...root.querySelectorAll(".trx-chk")];
+  const checkedCount = chks.filter(c => c.checked).length;
+  const master = root.querySelector(".trx-chk-all");
+  if(master){
+    master.checked = chks.length > 0 && checkedCount === chks.length;
+    master.indeterminate = checkedCount > 0 && checkedCount < chks.length;
+  }
+  const bar = root.querySelector(".bulk-bar");
+  const info = root.querySelector(".bulk-info");
+  const delBtn = root.querySelector(".bulk-del-btn");
+  if(bar) bar.classList.toggle("active", checkedCount > 0);
+  if(info) info.textContent = checkedCount > 0 ? checkedCount + " transaksi dipilih" : "Pilih transaksi untuk dihapus sekaligus";
+  if(delBtn) delBtn.classList.toggle("hide", checkedCount === 0 || !canEdit());
+}
+
+async function deleteMultipleTrx(ids){
+  if(!canEdit()) return readOnlyAlert();
+  const uniqueIds = [...new Set(ids.map(String))].filter(Boolean);
+  if(!uniqueIds.length) return;
+
+  const docsToDelete = new Set();
+  const affectedUnits = new Set();
+  let skippedClosed = 0;
+
+  for(const id of uniqueIds){
+    const t = TX.find(x => String(x.id) === id);
+    if(!t) continue;
+    if(isClosed(t.d)){
+      skippedClosed++;
+      continue;
+    }
+    if(t.unit) affectedUnits.add(String(t.unit));
+    if(t.mref){
+      docsToDelete.add(String(t.mref) + "a");
+      docsToDelete.add(String(t.mref) + "b");
+    } else {
+      docsToDelete.add(String(t.id));
+    }
+  }
+
+  const allDocIds = [...docsToDelete];
+  if(!allDocIds.length){
+    if(skippedClosed) toast("Transaksi pada periode tutup buku tidak dapat dihapus.");
+    return;
+  }
+
+  try{
+    for(let i = 0; i < allDocIds.length; i += 15){
+      await Promise.all(allDocIds.slice(i, i + 15).map(docId => db.collection("trx").doc(docId).delete()));
+    }
+    SEL_TRX.clear();
+    for(const uid of affectedUnits){
+      await syncUnitStatusByTrx(uid, { mode: "delete", ids: allDocIds });
+    }
+    render();
+    toast(allDocIds.length + " transaksi dihapus" + (skippedClosed ? " (" + skippedClosed + " dilewati karena tutup buku)." : "."));
+  }catch(e){
+    console.error("Bulk delete error:", e);
+    toast("Gagal menghapus beberapa transaksi.");
+  }
+}
+
+function wireBulkCheckboxes(box){
+  if(!box) return;
+  const master = box.querySelector(".trx-chk-all");
+  const chks = [...box.querySelectorAll(".trx-chk")];
+  if(master){
+    master.onchange = () => {
+      chks.forEach(c => {
+        c.checked = master.checked;
+        const tr = c.closest("tr");
+        if(tr) tr.classList.toggle("sel", c.checked);
+        if(c.checked) SEL_TRX.add(c.dataset.id);
+        else SEL_TRX.delete(c.dataset.id);
+      });
+      syncBulkBarUI(box);
+    };
+  }
+  chks.forEach(c => {
+    c.onclick = e => e.stopPropagation();
+    c.onchange = () => {
+      const tr = c.closest("tr");
+      if(tr) tr.classList.toggle("sel", c.checked);
+      if(c.checked) SEL_TRX.add(c.dataset.id);
+      else SEL_TRX.delete(c.dataset.id);
+      syncBulkBarUI(box);
+    };
+  });
+  const delBtn = box.querySelector(".bulk-del-btn");
+  if(delBtn){
+    delBtn.onclick = function(){
+      const selected = [...box.querySelectorAll(".trx-chk:checked")].map(c => c.dataset.id);
+      if(!selected.length) return;
+      sure(this, () => deleteMultipleTrx(selected), "Hapus " + selected.length + "?");
+    };
+  }
+  syncBulkBarUI(box);
+}
+
 function book(box,f,m,ak,wh){
   const all=TX.filter(f),st=m+"-01",inM=d=>String(d).startsWith(m);
   let s=all.filter(t=>String(t.d)<st).reduce((x,t)=>x+(t.j==="Masuk"?+t.a:-+t.a),0);const op=s;
   let hs=wh?MM.filter(x=>String(x.d)<st).reduce((a,x)=>a+ +x.a,0)-TX.filter(t=>t.hut&&String(t.d)<st).reduce((a,t)=>a+ +t.a,0):0;const hop=hs;
   const ev=[...all.filter(t=>inM(t.d)).map(t=>({d:String(t.d),o:t.ts||0,t})),...(wh?MM.filter(x=>inM(x.d)).map(x=>({d:String(x.d),o:0,h:x})):[])].sort((a,b)=>a.d.localeCompare(b.d)||a.o-b.o);
   let ti=0,to=0,ht=0;
+  const showChk = canEdit();
   const rows=ev.map(e=>{
     if(e.h){const x=e.h;ht+=+x.a;hs+=+x.a;
-      return `<tr class="cl" data-m="${esc(x.id)}"><td>${fd(x.d)}</td><td>-</td><td>${esc(x.ur||"Tagihan")}<div class="mut">2-1101 ${x.a<0?"Hutang berkurang (koreksi)":"Hutang bertambah"}${x.p?" · "+esc(x.p):""}${x.unit?" · "+esc(UK(x.unit)):""}</div></td>${ak?"<td>-</td>":""}<td class="r"></td><td class="r"></td><td class="r">${rp(s)}</td><td class="r">${sgn(+x.a)}</td></tr>`}
+      return `<tr class="cl" data-m="${esc(x.id)}">${showChk?'<td class="chk-col"></td>':''}<td>${fd(x.d)}</td><td>-</td><td>${esc(x.ur||"Tagihan")}<div class="mut">2-1101 ${x.a<0?"Hutang berkurang (koreksi)":"Hutang bertambah"}${x.p?" · "+esc(x.p):""}${x.unit?" · "+esc(UK(x.unit)):""}</div></td>${ak?"<td>-</td>":""}<td class="r"></td><td class="r"></td><td class="r">${rp(s)}</td><td class="r">${sgn(+x.a)}</td></tr>`}
     const t=e.t,i=t.j==="Masuk"?+t.a:0,o=t.j==="Keluar"?+t.a:0;s+=i-o;ti+=i;to+=o;
+    const locked = isClosed(t.d);
+    const isChecked = !locked && SEL_TRX.has(String(t.id));
     let hc="";if(wh){if(t.hut){hs-=+t.a;ht-=+t.a;hc=`<td class="r">-${rp(t.a)}</td>`}else hc="<td></td>"}
-    return `<tr class="cl" data-t="${esc(t.id)}"><td>${fd(t.d)}</td><td>${esc(t.nb||"-")}</td><td>${esc(t.ur||t.k)}<div class="mut">${t.kor?"[Koreksi] ":""}${esc(KODE[t.k]||"")} ${esc(t.k)}${t.unit?" · "+esc(UK(t.unit)):""}${t.p?" · "+esc(t.p):""}</div></td>${ak?`<td>${esc(t.ak)}</td>`:""}<td class="r">${i?rp(i):""}</td><td class="r">${o?rp(o):""}</td><td class="r">${rp(s)}</td>${hc}</tr>`}).join("");
-  const c=ak?4:3,hh=wh?1:0;
-  box.innerHTML=TB(["Tanggal","No. bukti","Uraian",...(ak?["Akun"]:[]),"Penerimaan","Pengeluaran","Saldo",...(wh?["Hutang (+/-)"]:[])],c,
-    `<tr><td colspan="${c+2}"><b>Saldo awal</b></td><td class="r"><b>${rp(op)}</b></td>${wh?`<td class="r"><b>${rp(hop)}</b></td>`:""}</tr>${rows||`<tr><td colspan="${c+3+hh}" class="mut" style="text-align:center;padding:22px">Belum ada transaksi di bulan ini.</td></tr>`}<tr><td colspan="${c}"><b>Jumlah bulan ini</b></td><td class="r"><b>${rp(ti)}</b></td><td class="r"><b>${rp(to)}</b></td><td></td>${wh?`<td class="r"><b>${(ht>=0?"+":"-")+rp(Math.abs(ht))}</b></td>`:""}</tr><tr><td colspan="${c+2}"><b>Saldo akhir (menjadi saldo awal bulan berikutnya)</b></td><td class="r"><b>${rp(s)}</b></td>${wh?`<td class="r"><b>${rp(hs)}</b></td>`:""}</tr>`);
-  box.querySelectorAll("[data-t]").forEach(r=>r.onclick=()=>viewT(r.dataset.t));box.querySelectorAll("[data-m]").forEach(r=>r.onclick=()=>viewM(r.dataset.m))}
+    const chkCell = showChk ? `<td class="chk-col" onclick="event.stopPropagation()">${locked?'<span class="mut" title="Sudah tutup buku">🔒</span>':`<input type="checkbox" class="trx-chk" data-id="${esc(t.id)}"${isChecked?" checked":""}>`}</td>` : "";
+    return `<tr class="cl${isChecked?" sel":""}" data-t="${esc(t.id)}">${chkCell}<td>${fd(t.d)}</td><td>${esc(t.nb||"-")}</td><td>${esc(t.ur||t.k)}<div class="mut">${t.kor?"[Koreksi] ":""}${esc(KODE[t.k]||"")} ${esc(t.k)}${t.unit?" · "+esc(UK(t.unit)):""}${t.p?" · "+esc(t.p):""}</div></td>${ak?`<td>${esc(t.ak)}</td>`:""}<td class="r">${i?rp(i):""}</td><td class="r">${o?rp(o):""}</td><td class="r">${rp(s)}</td>${hc}</tr>`}).join("");
+  const c=(ak?4:3)+(showChk?1:0),hh=wh?1:0;
+  const bulkBar = showChk ? `<div class="bulk-bar ro-hide"><div class="bulk-left"><input type="checkbox" class="trx-chk-all" title="Pilih semua transaksi bulan ini"><span class="bulk-info">Pilih transaksi untuk dihapus sekaligus</span></div><button type="button" class="btn s d bulk-del-btn hide">🗑 Hapus terpilih</button></div>` : "";
+  const headers = [...(showChk?['<th class="chk-col"></th>']:[]),"Tanggal","No. bukti","Uraian",...(ak?["Akun"]:[]),"Penerimaan","Pengeluaran","Saldo",...(wh?["Hutang (+/-)"]:[])];
+  const theadHtml = headers.map((x,idx)=>x.startsWith("<th")?x:`<th${idx>=c?' class="r"':""}>${x}</th>`).join("");
+  box.innerHTML=bulkBar+`<div class="tw"><table><thead><tr>${theadHtml}</tr></thead><tbody>`+
+    `<tr><td colspan="${c+2}"><b>Saldo awal</b></td><td class="r"><b>${rp(op)}</b></td>${wh?`<td class="r"><b>${rp(hop)}</b></td>`:""}</tr>${rows||`<tr><td colspan="${c+3+hh}" class="mut" style="text-align:center;padding:22px">Belum ada transaksi di bulan ini.</td></tr>`}<tr><td colspan="${c}"><b>Jumlah bulan ini</b></td><td class="r"><b>${rp(ti)}</b></td><td class="r"><b>${rp(to)}</b></td><td></td>${wh?`<td class="r"><b>${(ht>=0?"+":"-")+rp(Math.abs(ht))}</b></td>`:""}</tr><tr><td colspan="${c+2}"><b>Saldo akhir (menjadi saldo awal bulan berikutnya)</b></td><td class="r"><b>${rp(s)}</b></td>${wh?`<td class="r"><b>${rp(hs)}</b></td>`:""}</tr></tbody></table></div>`;
+  box.querySelectorAll("[data-t]").forEach(r=>r.onclick=()=>viewT(r.dataset.t));
+  box.querySelectorAll("[data-m]").forEach(r=>r.onclick=()=>viewM(r.dataset.m));
+  if(showChk) wireBulkCheckboxes(box);
+}
 const pihakH=()=>[...new Set([...MM.map(x=>x.p),...TX.filter(t=>t.hut).map(t=>t.p)])].filter(Boolean).sort();
 function renderFin(){
   const m=$("fm").value||today().slice(0,7);fillBk();const bk=$("bk").value;
@@ -885,9 +1042,21 @@ function renderPia(){
   box.innerHTML=TB(["Tanggal","Uraian","Piutang bertambah","Penerimaan","Saldo piutang"],2,rows.join(""));box.querySelectorAll("[data-t]").forEach(r=>r.onclick=()=>viewT(r.dataset.t))}
 function renderRec(m){
   const tx=TX.filter(t=>t.j==="Masuk"&&!isMut(t)&&String(t.d).startsWith(m)),tot=tx.reduce((a,t)=>a+ +t.a,0),by={};tx.forEach(t=>by[t.k]=(by[t.k]||0)+ +t.a);
+  const showChk=canEdit();
   $("recs").innerHTML=KP("Total penerimaan",rp(tot),1)+KP("Jumlah transaksi",tx.length)+Object.entries(by).map(x=>KP(esc(x[0]),`<span style="font-size:17px">${rp(x[1])}</span>`)).join("");
-  $("recl").innerHTML=tx.length?TB(["Tanggal","Unit","Pihak","Kategori","Akun","Jumlah"],5,tx.map(t=>`<tr class="cl" data-t="${esc(t.id)}"><td>${fd(t.d)}</td><td>${esc(t.unit?UK(t.unit):"-")}</td><td>${esc(t.p||"-")}</td><td>${esc(KODE[t.k]||"")} ${esc(t.k)}</td><td>${esc(t.ak)}</td><td class="r">${rp(t.a)}</td></tr>`).join("")+`<tr><td colspan="5"><b>Total penerimaan</b></td><td class="r"><b>${rp(tot)}</b></td></tr>`):'<div class="empty">Belum ada penerimaan di bulan ini.</div>';
-  $("recl").querySelectorAll("[data-t]").forEach(r=>r.onclick=()=>viewT(r.dataset.t))}
+  if(!tx.length){$("recl").innerHTML='<div class="empty">Belum ada penerimaan di bulan ini.</div>';return}
+  const bulkBar = showChk ? `<div class="bulk-bar ro-hide"><div class="bulk-left"><input type="checkbox" class="trx-chk-all" title="Pilih semua penerimaan"><span class="bulk-info">Pilih transaksi untuk dihapus sekaligus</span></div><button type="button" class="btn s d bulk-del-btn hide">🗑 Hapus terpilih</button></div>` : "";
+  const theadHtml = `${showChk?'<th class="chk-col"></th>':''}<th>Tanggal</th><th>Unit</th><th>Pihak</th><th>Kategori</th><th>Akun</th><th class="r">Jumlah</th>`;
+  const rows = tx.map(t=>{
+    const locked = isClosed(t.d);
+    const isChecked = !locked && SEL_TRX.has(String(t.id));
+    const chkCell = showChk ? `<td class="chk-col" onclick="event.stopPropagation()">${locked?'<span class="mut">🔒</span>':`<input type="checkbox" class="trx-chk" data-id="${esc(t.id)}"${isChecked?" checked":""}>`}</td>` : "";
+    return `<tr class="cl${isChecked?" sel":""}" data-t="${esc(t.id)}">${chkCell}<td>${fd(t.d)}</td><td>${esc(t.unit?UK(t.unit):"-")}</td><td>${esc(t.p||"-")}</td><td>${esc(KODE[t.k]||"")} ${esc(t.k)}</td><td>${esc(t.ak)}</td><td class="r">${rp(t.a)}</td></tr>`;
+  }).join("");
+  $("recl").innerHTML = bulkBar + `<div class="tw"><table><thead><tr>${theadHtml}</tr></thead><tbody>${rows}<tr><td colspan="${showChk?6:5}"><b>Total penerimaan</b></td><td class="r"><b>${rp(tot)}</b></td></tr></tbody></table></div>`;
+  $("recl").querySelectorAll("[data-t]").forEach(r=>r.onclick=()=>viewT(r.dataset.t));
+  if(showChk) wireBulkCheckboxes($("recl"));
+}
 function renderLap(m){
   const T=TX.filter(t=>String(t.d).startsWith(m)&&!isMut(t)),g=j=>{const o={};T.filter(t=>t.j===j).forEach(t=>o[t.k]=(o[t.k]||0)+ +t.a);return Object.entries(o).sort((a,b)=>String(KODE[a[0]]).localeCompare(String(KODE[b[0]])))},mi=g("Masuk"),ke=g("Keluar"),sm=a=>a.reduce((s,x)=>s+x[1],0);
   const ln=a=>a.map(x=>`<tr><td>${esc(KODE[x[0]]||"-")}</td><td>${esc(x[0])}</td><td class="r">${rp(x[1])}</td></tr>`).join("")||'<tr><td colspan="3" class="mut">Tidak ada transaksi.</td></tr>';
@@ -929,8 +1098,15 @@ async function saveT(){
   if(KOR&&!$("tur").value.trim())return toast("Isi alasan koreksi pada uraian.");
   if(KOR){d.a=rv("kd")==="-"?-a:a;d.kor=true;d.kref=KOR.id}
   const id=curT?curT.id:"t"+Date.now()+Math.random().toString(36).slice(2,5);
+  const prevUnit = curT ? curT.unit : "";
   try{
     await db.collection("trx").doc(id).set(d);
+    if(prevUnit && String(prevUnit) !== String(unit)){
+      await syncUnitStatusByTrx(prevUnit, { mode: "delete", ids: [id] });
+    }
+    if(unit){
+      await syncUnitStatusByTrx(unit, { mode: "upsert", doc: { id, ...d } });
+    }
     if(dt && dt.length >= 7) $("fm").value = dt.slice(0,7);
     $("dlgT").close();
     render();
@@ -1201,6 +1377,10 @@ async function impGo(){
     else docs.push(["i"+t0+"_"+i,{...base,j:x.j,ak:x.ak,k:x.k,ts:t0+i*2}])});
   $("igo").disabled=true;
   try{for(let i=0;i<docs.length;i+=15)await Promise.all(docs.slice(i,i+15).map(([id,d])=>db.collection("trx").doc(id).set(d)));
+    const impUnits = [...new Set(docs.map(([,d])=>d.unit).filter(Boolean))];
+    for(const uid of impUnits){
+      await syncUnitStatusByTrx(uid);
+    }
     $("dlgI").close();$("fm").value=m;render();toast(rows.length+" baris diimpor.")}
   catch(e){toast("Impor terhenti.");$("igo").disabled=false}}
 function openI(){if(!canEdit())return readOnlyAlert();$("im").value=$("fm").value||today().slice(0,7);IMP=[];IMPR=[];$("iprev").innerHTML="";$("ipaste").value="";$("ifile").value="";$("igo").disabled=true;$("iinfo").textContent="";$("idupR").classList.add("hide");$("idup").checked=false;$("dlgI").showModal()}
@@ -1987,7 +2167,16 @@ async function pdfOut(tb,title,sub,fn,land,kop){
 }
 
 async function exportPdf(){
-  const tb=$("f-"+SUB).querySelector("table");if(!tb)return toast("Belum ada tabel.");
+  const rawTb=$("f-"+SUB).querySelector("table");if(!rawTb)return toast("Belum ada tabel.");
+  const tb=rawTb.cloneNode(true);
+  tb.querySelectorAll(".chk-col").forEach(el=>el.remove());
+  tb.querySelectorAll("tr").forEach(tr=>{
+    const firstTd=tr.querySelector("td[colspan]");
+    if(firstTd&&rawTb.querySelector("th.chk-col")){
+      const cs=parseInt(firstTd.getAttribute("colspan")||"1",10);
+      if(cs>1)firstTd.setAttribute("colspan",String(cs-1));
+    }
+  });
   const m=$("fm").value||today().slice(0,7);
   pdfOut(tb,SUBN[SUB],"Periode "+monthName(m),SUBN[SUB].replace(/[^A-Za-z0-9]+/g,"_")+"_"+m+".pdf",true,[["Periode",monthName(m)],["Dicetak",fd(today())]])}
 
@@ -2192,7 +2381,7 @@ $("tAdd").onclick=()=>openT(null);
 $("tk").onchange=togT;$("tunit").onchange=togT;
 document.querySelectorAll("input[name=tj]").forEach(r=>r.onchange=()=>{fillT(tjv());togT()});
 $("tsave").onclick=saveT;
-$("tdel").onclick=function(){sure(this,async()=>{if(!curT||!canEdit())return;try{if(curT.mref){await db.collection("trx").doc(curT.mref+"a").delete();await db.collection("trx").doc(curT.mref+"b").delete()}else await db.collection("trx").doc(curT.id).delete();$("dlgT").close();render()}catch(e){toast("Gagal menghapus.")}})};
+$("tdel").onclick=function(){sure(this,async()=>{if(!curT||!canEdit())return;const delUnit=curT.unit,delIds=curT.mref?[curT.mref+"a",curT.mref+"b"]:[curT.id];try{if(curT.mref){await db.collection("trx").doc(curT.mref+"a").delete();await db.collection("trx").doc(curT.mref+"b").delete()}else await db.collection("trx").doc(curT.id).delete();SEL_TRX.delete(String(curT.id));if(delUnit)await syncUnitStatusByTrx(delUnit,{mode:"delete",ids:delIds});$("dlgT").close();render();toast("Transaksi dihapus.")}catch(e){toast("Gagal menghapus.")}})};
 $("tkor").onclick=()=>{$("dlgT").close();if(curT)openKor(curT)};
 
 $("hAdd").onclick=()=>openM(null);
